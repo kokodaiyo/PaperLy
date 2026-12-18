@@ -1,0 +1,26 @@
+# Host API and Vite share their existing files with the container worker.
+services:
+  worker:
+    build:
+      target: worker-runtime
+    user: ${PAPERLY_DEV_WORKER_USER:-10001:10001}
+    environment:
+      HOME: /tmp
+      PAPERLY_WORKER_DIRECTORY: /tmp/paperly-worker
+    volumes:
+      - type: bind
+        source: ./backend/target/paperly-backend-0.1.0.jar
+        target: /app/app.jar
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PAPERLY_STORAGE_DIRECTORY:-./.work/files}
+        target: /app/files
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PAPERLY_DEV_WORKER_LOGS:-./.work/logs}
+        target: /app/logs
+        bind:
+          create_host_path: false

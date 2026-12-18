@@ -1,21 +1,17 @@
 #!/usr/bin/env python3
-"""Record the worker process tree's peak resident-memory samples, in KiB."""
+"""Record resident memory for processes in the document worker container, in KiB."""
 import subprocess
 import sys
 import time
 
-worker = int(sys.argv[1])
+worker = sys.argv[1]
 while True:
-    rows = subprocess.check_output(["ps", "-axo", "pid=,ppid=,rss="], text=True)
-    processes = {int(pid): (int(parent), int(rss))
-                 for pid, parent, rss in (row.split() for row in rows.splitlines())}
-    if worker not in processes:
+    sample = subprocess.run(
+        ["docker", "top", worker, "-eo", "pid,rss"],
+        capture_output=True, text=True, check=False,
+    )
+    if sample.returncode != 0:
         break
-    tree = {worker}
-    while True:
-        descendants = {pid for pid, (parent, _) in processes.items() if parent in tree}
-        if descendants <= tree:
-            break
-        tree.update(descendants)
-    print(sum(processes[pid][1] for pid in tree), flush=True)
+    rows = sample.stdout.splitlines()[1:]
+    print(sum(int(row.split()[-1]) for row in rows if row.strip()), flush=True)
     time.sleep(0.5)

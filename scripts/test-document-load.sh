@@ -8,13 +8,6 @@ case "$mode" in all|smoke|capacity|burst|upload|faults) ;; *) echo '用法：tes
 jmeter="${JMETER_BIN:-jmeter}"
 command -v "$jmeter" >/dev/null || { echo '请安装 Apache JMeter 5.6.3，或设置 JMETER_BIN。' >&2; exit 2; }
 for executable in docker java curl python3; do command -v "$executable" >/dev/null; done
-PAPERLY_LOAD_REAL_SOFFICE="${PAPERLY_SOFFICE:-soffice}"
-if [[ -z "${PAPERLY_SOFFICE:-}" && -x /Applications/LibreOffice.app/Contents/MacOS/soffice ]]; then
-    PAPERLY_LOAD_REAL_SOFFICE=/Applications/LibreOffice.app/Contents/MacOS/soffice
-fi
-export PAPERLY_LOAD_REAL_SOFFICE
-command -v "$PAPERLY_LOAD_REAL_SOFFICE" >/dev/null
-
 mkdir -p .work
 run_dir="$(mktemp -d "$PAPERLY_LOAD_ROOT/.work/document-load.XXXXXXXX")"
 suffix="$(printf '%s' "${run_dir##*.}" | tr '[:upper:]' '[:lower:]')"
@@ -23,16 +16,20 @@ echo "文档压测日志目录 $run_dir"
 export PAPERLY_DB_NAME=paperly_document_load PAPERLY_DB_USER=paperly PAPERLY_DB_PASSWORD=paperly_local
 export PAPERLY_RABBITMQ_USER=paperly PAPERLY_RABBITMQ_PASSWORD=paperly_local
 compose=(docker compose --env-file .env.example -p "paperly-document-load-${suffix}"
-    -f compose.yaml -f scripts/document-load/compose.yaml)
+    -f compose.yaml -f compose.dev.yaml -f scripts/document-load/compose.yaml)
 api_pid=""
-worker_pid=""
+worker_id=""
+worker_log_pid=""
 rss_pid=""
 jmeter_pid=""
 stop_worker() {
-    if [[ -n "$worker_pid" ]]; then
-        kill "$worker_pid" 2>/dev/null || true
-        wait "$worker_pid" 2>/dev/null || true
-        worker_pid=""
+    if [[ -n "$worker_id" ]]; then
+        docker stop "$worker_id" >/dev/null 2>&1 || true
+        worker_id=""
+    fi
+    if [[ -n "$worker_log_pid" ]]; then
+        wait "$worker_log_pid" 2>/dev/null || true
+        worker_log_pid=""
     fi
     if [[ -n "$rss_pid" ]]; then
         wait "$rss_pid" 2>/dev/null || true
@@ -80,6 +77,9 @@ export PAPERLY_DB_URL="jdbc:postgresql://localhost:$postgres_port/$PAPERLY_DB_NA
 export PAPERLY_REDIS_HOST=localhost PAPERLY_REDIS_PORT="$redis_port"
 export PAPERLY_RABBITMQ_HOST=localhost PAPERLY_RABBITMQ_PORT="$rabbitmq_port"
 export PAPERLY_STORAGE_MODE=local PAPERLY_STORAGE_DIRECTORY="$run_dir/files"
+export PAPERLY_DEV_WORKER_USER="$(id -u):$(id -g)"
+mkdir -p "$PAPERLY_STORAGE_DIRECTORY"
+"${compose[@]}" build worker > "$run_dir/worker-build.log" 2>&1
 export PAPERLY_REPORT_TEMPLATE="$PAPERLY_LOAD_ROOT/word模版.docx"
 export PAPERLY_SERVER_ADDRESS=127.0.0.1 PAPERLY_SERVER_PORT=0
 export SPRING_PROFILES_ACTIVE=local PAPERLY_WORKER_ENABLED=false
@@ -110,14 +110,15 @@ done
 [[ "$demo_ready" == t ]] || { echo '等待测试账号初始化超时。' >&2; exit 1; }
 
 start_worker() {
-    local group="$1" slots="$2" office="${3:-$PAPERLY_LOAD_REAL_SOFFICE}"
+    local group="$1" slots="$2" office="${3:-soffice}"
     mkdir -p "$run_dir/$group"
-    PAPERLY_WORKER_ENABLED=true PAPERLY_WORKER_CONCURRENCY="$slots" PAPERLY_SOFFICE="$office" \
-        PAPERLY_WORKER_DIRECTORY="$run_dir/$group/work" PAPERLY_LOG_FILE="$run_dir/$group/worker-json.log" \
-        java -Xmx2048m -jar "$jar" --spring.main.web-application-type=none \
-        >> "$run_dir/$group/worker.log" 2>&1 &
-    worker_pid=$!
-    python3 scripts/document-load/rss.py "$worker_pid" >> "$run_dir/$group/rss-kib.txt" &
+    worker_id="$(PAPERLY_DEV_WORKER_LOGS="$run_dir/$group" "${compose[@]}" run -d --rm --no-deps \
+        -v "$run_dir:/fixtures:ro" \
+        -e "PAPERLY_WORKER_CONCURRENCY=$slots" -e "PAPERLY_SOFFICE=$office" \
+        -e PAPERLY_LOG_FILE=/app/logs/worker-json.log -e JAVA_TOOL_OPTIONS=-Xmx2048m worker)"
+    docker logs -f "$worker_id" >> "$run_dir/$group/worker.log" 2>&1 &
+    worker_log_pid=$!
+    python3 scripts/document-load/rss.py "$worker_id" >> "$run_dir/$group/rss-kib.txt" &
     rss_pid=$!
 }
 run_plan() (
@@ -176,25 +177,21 @@ faults() {
     export PAPERLY_WORKER_LEASE_SECONDS=8 PAPERLY_WORKER_HEARTBEAT_SECONDS=2
     local slow_office="$run_dir/slow-office" job_id management_url queue_url acks response output_query original
     cat > "$slow_office" <<'WRAPPER'
-#!/usr/bin/env bash
+#!/bin/sh
 sleep 15
-exec "$PAPERLY_LOAD_REAL_SOFFICE" "$@"
+exec soffice "$@"
 WRAPPER
     chmod +x "$slow_office"
     # Stop the broker application without releasing Docker's randomly assigned host port.
     "${compose[@]}" exec -T rabbitmq rabbitmqctl stop_app
-    start_worker faults 1 "$slow_office"
+    start_worker faults 1 /fixtures/slow-office
     run_plan faults 1 prepared &
     jmeter_pid=$!
     job_id="$(wait_for_job "status='QUEUED' AND id IN (SELECT job_id FROM document_dispatch) AND owner_id IN (SELECT id FROM app_user WHERE login_name='DOCLOAD-faults-1')")"
     echo "RabbitMQ 停止时任务仍已受理 $job_id"
     "${compose[@]}" exec -T rabbitmq rabbitmqctl start_app
     wait_for_job "id='$job_id' AND status='RUNNING' AND attempts=1" > /dev/null
-    kill -STOP "$worker_pid"
-    pkill -TERM -P "$worker_pid" 2>/dev/null || true
-    kill -KILL "$worker_pid"
-    wait "$worker_pid" 2>/dev/null || true
-    worker_pid=""
+    docker kill "$worker_id" >/dev/null
     stop_worker
     echo "已中断正在处理的文档进程 $job_id"
 

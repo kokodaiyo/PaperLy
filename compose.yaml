@@ -86,6 +86,7 @@ services:
       PAPERLY_STORAGE_MODE: ${PAPERLY_STORAGE_MODE:-local}
       PAPERLY_STORAGE_DIRECTORY: /app/files
       PAPERLY_MINIO_ENDPOINT: http://minio:9000
+      PAPERLY_MINIO_BUCKET: ${PAPERLY_MINIO_BUCKET:-paperly}
       PAPERLY_MINIO_ACCESS_KEY: ${PAPERLY_MINIO_ACCESS_KEY:-paperly_local}
       PAPERLY_MINIO_SECRET_KEY: ${PAPERLY_MINIO_SECRET_KEY:-paperly_local_secret}
       PAPERLY_LOG_FILE: /app/logs/backend.log
@@ -114,9 +115,14 @@ services:
       context: .
       dockerfile: backend/Dockerfile
       target: worker
+      args:
+        PAPERLY_UBUNTU_APT_MIRROR: ${PAPERLY_UBUNTU_APT_MIRROR:-}
     environment:
       SPRING_PROFILES_ACTIVE: local
       PAPERLY_WORKER_CONCURRENCY: ${PAPERLY_WORKER_CONCURRENCY:-1}
+      PAPERLY_WORKER_LEASE_SECONDS: ${PAPERLY_WORKER_LEASE_SECONDS:-180}
+      PAPERLY_WORKER_HEARTBEAT_SECONDS: ${PAPERLY_WORKER_HEARTBEAT_SECONDS:-20}
+      PAPERLY_PDF_TIMEOUT_SECONDS: ${PAPERLY_PDF_TIMEOUT_SECONDS:-120}
       PAPERLY_RABBITMQ_HOST: rabbitmq
       PAPERLY_RABBITMQ_PORT: 5672
       PAPERLY_RABBITMQ_USER: ${PAPERLY_RABBITMQ_USER:-paperly}
@@ -128,11 +134,14 @@ services:
       PAPERLY_STORAGE_MODE: ${PAPERLY_STORAGE_MODE:-local}
       PAPERLY_STORAGE_DIRECTORY: /app/files
       PAPERLY_MINIO_ENDPOINT: http://minio:9000
+      PAPERLY_MINIO_BUCKET: ${PAPERLY_MINIO_BUCKET:-paperly}
       PAPERLY_MINIO_ACCESS_KEY: ${PAPERLY_MINIO_ACCESS_KEY:-paperly_local}
       PAPERLY_MINIO_SECRET_KEY: ${PAPERLY_MINIO_SECRET_KEY:-paperly_local_secret}
       PAPERLY_LOG_FILE: /app/logs/worker.log
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     volumes:
       - worker_logs:/app/logs
