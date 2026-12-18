@@ -30,7 +30,7 @@ PaperLy 管理高校毕业设计的全流程。学生准备报告、提交审核
 
 ## 核心功能
 
-- **模板排版与预览** — 将基本信息、Excel 课程数据、五部分 Word 材料和工作计划合并到学校模板，后台生成完整 Word 和 PDF，支持浏览器预览和下载。生成失败时可查看原因及自动重试进度。
+- **模板排版与预览** — 将基本信息、Excel 课程数据、五部分 Word 材料和工作计划合并到学校模板。生成请求受理后由 RabbitMQ 派给文档工作进程，完成后可预览或下载 Word 和 PDF。 [任务与压测说明](docs/实验报告准备.md#独立工作进程与可靠队列)
 - **报告版本与导师审核** — 每次正式提交生成独立版本。学生可在导师给出结论前撤回，收到修改意见后可重新提交。历史文件、审核意见与状态均可追溯。
 - **答辩预约与场次管理** — 审核通过的学生可预约开放场次，管理员可代约、改排、延期和导出名单。每场最多 9 人，由 PostgreSQL 事务与唯一约束保护名额。
 - **答辩评审与结果发布** — 开场时锁定报告版本和评委名单，评委独立评分，组长统一发布结果。学生按结果完成开题、提交修改稿验收，或由管理员安排下一轮答辩。
@@ -59,7 +59,7 @@ flowchart TD
 | --- | --- | --- |
 | 前端 | Vue 3、TypeScript、Vite | 学生、老师与管理员工作台 |
 | 后端 | Java 17、Spring Boot 3.5.13、Spring Security、Spring JDBC | REST API、角色权限与业务事务 |
-| 数据与任务 | PostgreSQL 17、Flyway、Redis 7 | 业务数据、文档任务队列、数据库迁移与预约限流 |
+| 数据与任务 | PostgreSQL 17、Flyway、RabbitMQ 4.1、Redis 7 | 持久化业务与文档任务状态、迁移、任务派发和预约限流 |
 | 文档处理 | docx4j、LibreOffice、Apache PDFBox、Apache POI | Word 排版、PDF 转换与校验、Excel 导入 |
 | 文件存储 | 本地私有目录、MinIO（可选） | 存放模板、上传材料和生成文件 |
 | 容器运行 | Docker Compose、Nginx | 本地容器编排、静态资源服务与 API 代理 |
@@ -99,7 +99,7 @@ docker compose --profile app down
 ./scripts/dev.sh
 ```
 
-脚本会用 Docker 启动 PostgreSQL 和 Redis，并在本机启动前端、后端和文档工作进程。页面地址同上。 [本机开发说明](docs/项目骨架与本机开发.md)
+脚本会用 Docker 启动 PostgreSQL、Redis 和 RabbitMQ，并在本机启动前端、后端和文档工作进程。页面地址同上。 [本机开发说明](docs/项目骨架与本机开发.md)
 
 ## 目录结构
 

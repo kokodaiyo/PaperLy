@@ -25,9 +25,11 @@ public class DocumentJobs {
     private final AccountService accounts;
     private final TemplateService templates;
     private final ObjectMapper mapper;
+    private final DocumentOutbox outbox;
     public DocumentJobs(JdbcTemplate jdbc, ReportService drafts, CurrentUser current, AccountService accounts,
-                        TemplateService templates, ObjectMapper mapper) {
+                        TemplateService templates, ObjectMapper mapper, DocumentOutbox outbox) {
         this.jdbc = jdbc; this.drafts = drafts; this.current = current; this.accounts = accounts; this.templates = templates; this.mapper = mapper;
+        this.outbox = outbox;
     }
     public Snapshot snapshot(ReportDtos.Draft draft) {
         var me = accounts.me(); var sections = new TreeMap<String,String>(); var ids = new TreeMap<String,UUID>();
@@ -54,6 +56,7 @@ public class DocumentJobs {
         if (!complete.isEmpty()) return get(complete.get(0));
         UUID job = UUID.randomUUID();
         jdbc.update("INSERT INTO document_job(id,draft_id,owner_id,revision,input_json,input_hash) VALUES (?,?,?,?,?::jsonb,?)",job,id,actor.id(),expectedRevision,encode(snapshot),hash);
+        outbox.enqueue(job);
         return get(job);
     }
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ) public Job get(UUID id) {

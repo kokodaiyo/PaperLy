@@ -14,6 +14,22 @@ spring:
       password: "${PAPERLY_REDIS_PASSWORD:}"
       connect-timeout: 1s
       timeout: 1s
+  rabbitmq:
+    host: ${PAPERLY_RABBITMQ_HOST:127.0.0.1}
+    port: ${PAPERLY_RABBITMQ_PORT:5672}
+    username: ${PAPERLY_RABBITMQ_USER:paperly}
+    password: ${PAPERLY_RABBITMQ_PASSWORD:paperly_local}
+    virtual-host: ${PAPERLY_RABBITMQ_VHOST:/}
+    connection-timeout: 3s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        prefetch: 1
+        default-requeue-rejected: true
+        missing-queues-fatal: false
   servlet:
     multipart:
       max-file-size: ${PAPERLY_MAX_FILE_SIZE:100MB}
@@ -88,8 +104,13 @@ paperly:
     bucket: ${PAPERLY_MINIO_BUCKET:paperly}
   report:
     initial-template: ${PAPERLY_REPORT_TEMPLATE:word模版.docx}
+    word-validation-concurrency: ${PAPERLY_WORD_VALIDATION_CONCURRENCY:4}
+    word-validation-wait-seconds: ${PAPERLY_WORD_VALIDATION_WAIT_SECONDS:20}
   worker:
     enabled: ${PAPERLY_WORKER_ENABLED:false}
+    concurrency: ${PAPERLY_WORKER_CONCURRENCY:1}
+    lease-seconds: ${PAPERLY_WORKER_LEASE_SECONDS:180}
+    heartbeat-seconds: ${PAPERLY_WORKER_HEARTBEAT_SECONDS:20}
     directory: ${PAPERLY_WORKER_DIRECTORY:.work/document-worker}
     soffice: ${PAPERLY_SOFFICE:soffice}
     pdf-timeout-seconds: ${PAPERLY_PDF_TIMEOUT_SECONDS:120}

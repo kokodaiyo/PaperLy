@@ -21,6 +21,7 @@ public class PrivateStorage {
         if (!mode.equals("local") && !mode.equals("minio")) throw new IllegalArgumentException("Unknown storage mode");
         this.root = Path.of(directory).toAbsolutePath().normalize(); this.bucket = bucket;
         this.minio = mode.equals("minio") ? MinioClient.builder().endpoint(endpoint).credentials(accessKey, secretKey).build() : null;
+        if (minio != null) minio.setTimeout(5_000, 60_000, 60_000);
     }
     private Path path(String key) {
         if (!key.matches("[a-f0-9-]{36}")) throw new IllegalArgumentException("Invalid object key");
@@ -31,8 +32,8 @@ public class PrivateStorage {
         if (minio == null) {
             Files.createDirectories(root);
             // File names are UUIDs; move completed copies into place so readers never see partial writes.
-            Path tmp = Files.createTempFile(root, ".upload-", ".tmp");
-            try { Files.copy(source, tmp, StandardCopyOption.REPLACE_EXISTING); Files.move(tmp, path(key)); }
+            Path tmp = temporaryPath(key);
+            try { Files.copy(source, tmp); Files.move(tmp, path(key)); }
             finally { Files.deleteIfExists(tmp); }
         } else {
             if (!minio.bucketExists(BucketExistsArgs.builder().bucket(bucket).build())) {
@@ -53,4 +54,14 @@ public class PrivateStorage {
         try { return minio == null ? Files.newInputStream(path(key)) : minio.getObject(GetObjectArgs.builder().bucket(bucket).object(key).build()); }
         catch (Exception e) { throw new IOException("Private object unavailable", e); }
     }
+
+    public void remove(String key) throws Exception {
+        Path local = path(key);
+        if (minio == null) {
+            Files.deleteIfExists(temporaryPath(key));
+            Files.deleteIfExists(local);
+        } else minio.removeObject(RemoveObjectArgs.builder().bucket(bucket).object(key).build());
+    }
+
+    private Path temporaryPath(String key) { return root.resolve(".upload-" + key + ".tmp"); }
 }

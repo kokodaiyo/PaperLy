@@ -34,6 +34,7 @@ public class TemplateService implements ApplicationRunner {
         jdbc.update("INSERT INTO report_template(singleton, file_id) VALUES (true, ?)", file.id());
     }
     public UUID id() { return jdbc.queryForObject("SELECT file_id FROM report_template WHERE singleton", UUID.class); }
+    UUID lockCurrentId() { return jdbc.queryForObject("SELECT file_id FROM report_template WHERE singleton FOR SHARE", UUID.class); }
     public ReportFiles.FileInfo get() { current.requireRole("ADMIN"); return files.info(id()); }
     @Transactional public ReportFiles.FileInfo replace(MultipartFile upload) throws Exception {
         var actor = current.requireRole("ADMIN");

@@ -21,29 +21,48 @@ const defenseFrozen = computed(() => ['IN_PROGRESS', 'AWAITING_RESULT', 'CORRECT
 const editingDisabled = computed(() => busy.value || props.dirty || props.draft.editable === false)
 const alreadyReviewed = computed(() => !!job.value && overview.value?.latestReviewedVersion?.jobId === job.value.id)
 const active = computed(() => !!job.value && ['QUEUED', 'RUNNING', 'RETRY_WAIT'].includes(job.value.status))
-const jobLabel = computed(() => job.value ? ({ QUEUED: '等待生成', RUNNING: '正在排版并转换 PDF', RETRY_WAIT: '暂时失败，等待自动重试', SUCCEEDED: 'Word 和 PDF 已生成', FAILED: '生成失败' })[job.value.status] : '')
+const jobLabel = computed(() => job.value ? ({ QUEUED: '已受理，等待生成', RUNNING: '正在排版并转换 PDF', RETRY_WAIT: '暂时失败，等待自动重试', SUCCEEDED: 'Word 和 PDF 已生成', FAILED: '生成失败' })[job.value.status] : '')
 let timer: ReturnType<typeof setTimeout> | undefined
 let disposed = false
 let refreshId = 0
+let pollDelay = 1500
 function schedule() {
   clearTimeout(timer)
-  if (active.value && !disposed) timer = setTimeout(poll, 2000)
+  if (active.value && !disposed && !document.hidden) {
+    timer = setTimeout(poll, pollDelay + Math.random() * 500)
+  }
+}
+function showJob(next: DocumentJob | null) {
+  if (next?.id !== job.value?.id || next?.status !== job.value?.status) pollDelay = 1500
+  job.value = next
+  schedule()
 }
 async function poll() {
-  if (!job.value || disposed) return
-  try { job.value = await reportApi.job(job.value.id); error.value = null }
-  catch (cause) { error.value = errorBody(cause) }
-  schedule()
+  const previous = job.value
+  if (!previous || disposed || document.hidden) return
+  try {
+    const next = await reportApi.job(previous.id)
+    if (disposed || previous !== job.value) return
+    pollDelay = Math.min(15_000, pollDelay * 2)
+    showJob(next)
+    error.value = null
+  } catch (cause) {
+    if (disposed || previous !== job.value) return
+    error.value = errorBody(cause)
+    pollDelay = Math.min(15_000, pollDelay * 2)
+    schedule()
+  }
 }
 async function refresh(page = history.value?.page ?? 0) {
   const sequence = ++refreshId
+  const previous = job.value
   try {
     const [summary, versions] = await Promise.all([reportApi.overview(), reportApi.versions(page)])
     if (disposed || sequence !== refreshId) return
     const updated = versions.items.find(version => version.id === selected.value?.id)
     if (updated) selected.value = updated
-    overview.value = summary; emit('overview', summary); history.value = versions; job.value = summary.latestJob
-    schedule()
+    overview.value = summary; emit('overview', summary); history.value = versions
+    if (previous === job.value) showJob(summary.latestJob)
   } catch (cause) { if (sequence === refreshId) error.value = errorBody(cause) }
 }
 async function action(work: () => Promise<void>) {
@@ -85,7 +104,7 @@ async function uploadSection(key: string, event: Event) {
   })
 }
 async function generate() {
-  await action(async () => { job.value = await reportApi.generate(props.draft.revision); schedule() })
+  await action(async () => { showJob(await reportApi.generate(props.draft.revision)) })
 }
 async function submit() {
   if (!job.value || !window.confirm('确认提交这份完整报告给指导老师审核？提交后可在审核结论产生前撤回。')) return
@@ -128,12 +147,14 @@ onMounted(() => {
   void refresh()
   reviewTimer = setInterval(refreshPending, 10_000)
   window.addEventListener('focus', refreshPending)
+  document.addEventListener('visibilitychange', schedule)
 })
 onUnmounted(() => {
   disposed = true
   clearTimeout(timer)
   clearInterval(reviewTimer)
   window.removeEventListener('focus', refreshPending)
+  document.removeEventListener('visibilitychange', schedule)
 })
 </script>
 
@@ -181,7 +202,7 @@ onUnmounted(() => {
         <p class="section-help">{{ section.requirement }}</p>
         <p class="section-help">接受 .docx，每份最多 100 MiB。选取文件后会自动校验并保存。</p>
         <label class="button secondary upload-label">选择 Word 文件<input :aria-label="`上传${section.label} Word`" type="file" accept=".docx" :disabled="editingDisabled" @change="uploadSection(section.key, $event)" /></label>
-        <p v-if="busy" role="status">正在校验 Word 文件…</p>
+        <p v-if="busy" role="status">正在上传并校验 Word，高峰期可能需要等待</p>
       </section>
     </template>
     <slot />

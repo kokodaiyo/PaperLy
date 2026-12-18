@@ -6,11 +6,13 @@ import java.nio.file.*;
 import java.security.*;
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
-/** Synchronous processing boundary, suitable for invocation by a future RabbitMQ consumer. */
+/** Synchronous document processing for the command line and background worker. */
 public final class ReportGenerator {
     public static final String FORMAT_VERSION = "2026-12-17.2";
-    public record Result(String jobId, Path directory, Path word, Path pdf, int pages, String inputSha256) { }
+    public record Result(String jobId, Path directory, Path word, Path pdf, int pages, String inputSha256,
+                         long wordMillis, long pdfMillis) { }
     private final TemplateRenderer renderer;
     private final LibreOfficeConverter converter;
     private final ObjectMapper mapper;
@@ -45,17 +47,22 @@ public final class ReportGenerator {
             manifest.put("inputSha256", inputHash); manifest.put("sourceSha256", hashes);
             manifest.put("status", "RUNNING"); manifest.put("startedAt", Instant.now().toString()); writeManifest(job, manifest);
             Path word = job.resolve("report.docx"), pdf = job.resolve("report.pdf");
+            long wordStarted = System.nanoTime();
             renderer.render(snapshotTemplate, data, files, word);
             // Parse the assembled package as Word again before invoking an external converter.
             DocxPackage.readGenerated(word);
+            long pdfStarted = System.nanoTime();
             int pages = converter.convert(word, pdf, data);
+            long wordMillis = TimeUnit.NANOSECONDS.toMillis(pdfStarted - wordStarted);
+            long pdfMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - pdfStarted);
             manifest.put("status", "SUCCEEDED"); manifest.put("completedAt", Instant.now().toString());
             manifest.put("pages", pages); manifest.put("word", "report.docx"); manifest.put("pdf", "report.pdf");
             manifest.put("wordSha256", sha256(word)); manifest.put("pdfSha256", sha256(pdf));
+            manifest.put("wordMillis", wordMillis); manifest.put("pdfMillis", pdfMillis);
             manifest.put("templateAnalysis", "template-analysis.json");
             manifest.put("contentIntegrity", "content-integrity.json");
             writeManifest(job, manifest);
-            return new Result(jobId, job, word, pdf, pages, inputHash);
+            return new Result(jobId, job, word, pdf, pages, inputHash, wordMillis, pdfMillis);
         } catch (Exception e) {
             try (var diagnostic = new PrintWriter(Files.newBufferedWriter(job.resolve("failure.log")))) { e.printStackTrace(diagnostic); }
             manifest.put("status", "FAILED"); manifest.put("completedAt", Instant.now().toString());

@@ -24,6 +24,7 @@ if [[ ! -x "${PAPERLY_SOFFICE:-}" ]] && ! command -v "${PAPERLY_SOFFICE:-soffice
   exit 1
 fi
 docker compose up -d --wait postgres redis
+docker compose up -d rabbitmq
 if [[ "$PAPERLY_STORAGE_MODE" == minio ]]; then
   minio_image="${PAPERLY_MINIO_IMAGE:-paperly/minio:RELEASE.2025-04-22T22-12-26Z}"
   if ! docker image inspect "$minio_image" >/dev/null 2>&1; then ./scripts/build-minio-image.sh; fi
@@ -39,7 +40,7 @@ cleanup() {
   if [[ -n "$worker_pid" ]]; then kill "$worker_pid" 2>/dev/null || true; fi
   if [[ -n "$frontend_pid" ]]; then kill "$frontend_pid" 2>/dev/null || true; fi
   if [[ -n "$backend_pid" ]]; then kill "$backend_pid" 2>/dev/null || true; fi
-  echo '前端、后端和文档进程已停止。PostgreSQL、Redis、MinIO 和已保存数据保留。'
+  echo '前端、后端和文档进程已停止。Docker 中间件和已保存数据保留。'
 }
 trap cleanup EXIT
 trap 'exit 130' INT

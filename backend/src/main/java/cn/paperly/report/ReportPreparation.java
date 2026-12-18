@@ -11,15 +11,20 @@ import cn.paperly.jobs.DocumentJobs;
 import cn.paperly.notification.NotificationOutbox;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.*;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import java.nio.file.*;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import static cn.paperly.report.ReportDtos.*;
 import static cn.paperly.report.ReportVersions.*;
 
@@ -41,12 +46,23 @@ public class ReportPreparation {
     private final NotificationOutbox notifications;
     private final DefenseLifecycle defense;
     private final DefenseQueries defenseQueries;
+    private final TransactionTemplate transactions;
+    private final Semaphore wordValidationSlots;
+    private final int wordValidationWaitSeconds;
     public ReportPreparation(JdbcTemplate jdbc, ReportService drafts, CurrentStudent student, ReportFiles files,
                              TemplateService templates, CourseExcel excel, ObjectMapper mapper, DocumentJobs jobs,
                              ReportVersions versions, NotificationOutbox notifications, DefenseLifecycle defense,
-                             DefenseQueries defenseQueries) {
+                             DefenseQueries defenseQueries, PlatformTransactionManager transactionManager,
+                             @Value("${paperly.report.word-validation-concurrency}") int wordValidationConcurrency,
+                             @Value("${paperly.report.word-validation-wait-seconds}") int wordValidationWaitSeconds) {
+        if (wordValidationConcurrency < 1 || wordValidationWaitSeconds < 1) {
+            throw new IllegalArgumentException("Word validation concurrency and wait time must be positive");
+        }
         this.jdbc = jdbc; this.drafts = drafts; this.student = student; this.files = files; this.templates = templates; this.excel = excel; this.mapper = mapper; this.jobs = jobs;
         this.versions = versions; this.notifications = notifications; this.defense = defense; this.defenseQueries = defenseQueries;
+        this.transactions = new TransactionTemplate(transactionManager);
+        this.wordValidationSlots = new Semaphore(wordValidationConcurrency, true);
+        this.wordValidationWaitSeconds = wordValidationWaitSeconds;
     }
     @Transactional public CoursePreview preview(MultipartFile upload) throws Exception {
         Draft draft = drafts.get();
@@ -82,20 +98,57 @@ public class ReportPreparation {
         event(id, null, "COURSES_IMPORTED");
         return drafts.get();
     }
-    @Transactional public Draft section(String section, long revision, MultipartFile upload) throws Exception {
+    public Draft section(String section, long revision, MultipartFile upload) throws Exception {
         int index = ReportData.SECTION_KEYS.indexOf(section);
         if (index < 0) throw error(HttpStatus.BAD_REQUEST, "INVALID_SECTION", "报告部分必须为五个约定栏目之一");
-        student.id();
-        Path tmp = Uploads.word(upload); Path template = Files.createTempFile("paperly-template-", ".docx");
+        UUID owner = student.id();
+        Path tmp = Uploads.word(upload);
         try {
-            Files.delete(template); files.copyVerified(templates.id(), template);
-            DocumentInputs.validateSection(template, tmp, index + 1);
-            UUID id = drafts.lock(revision);
-            var file = files.save(tmp, student.id(), "SECTION", upload.getOriginalFilename());
-            jdbc.update("INSERT INTO report_draft_section(draft_id,section,file_id) VALUES (?,?,?) ON CONFLICT(draft_id,section) DO UPDATE SET file_id = excluded.file_id", id, section, file.id());
-            drafts.bump(id); event(id, null, "SECTION_UPLOADED");
-            return drafts.get();
-        } finally { Files.deleteIfExists(tmp); Files.deleteIfExists(template); }
+            UUID templateId = validateWordSection(tmp, index + 1);
+            return transactions.execute(status -> {
+                UUID id = drafts.lock(revision);
+                if (!templateId.equals(templates.lockCurrentId())) {
+                    throw error(HttpStatus.CONFLICT, "REPORT_TEMPLATE_CHANGED", "学校模板刚刚更新，请重新上传以按新模板校验");
+                }
+                var file = files.save(tmp, owner, "SECTION", upload.getOriginalFilename());
+                jdbc.update("""
+                        INSERT INTO report_draft_section(draft_id, section, file_id) VALUES (?, ?, ?)
+                        ON CONFLICT(draft_id, section) DO UPDATE SET file_id = excluded.file_id
+                        """, id, section, file.id());
+                drafts.bump(id);
+                event(id, null, "SECTION_UPLOADED");
+                return drafts.get();
+            });
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
+    }
+
+    private UUID validateWordSection(Path section, int index) throws java.io.IOException {
+        boolean admitted;
+        try {
+            admitted = wordValidationSlots.tryAcquire(wordValidationWaitSeconds, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            admitted = false;
+        }
+        if (!admitted) {
+            throw error(HttpStatus.SERVICE_UNAVAILABLE, "WORD_VALIDATION_BUSY", "Word 校验繁忙，请稍后重新上传");
+        }
+        try {
+            UUID templateId = templates.id();
+            Path template = Files.createTempFile("paperly-template-", ".docx");
+            try {
+                Files.delete(template);
+                files.copyVerified(templateId, template);
+                DocumentInputs.validateSection(template, section, index);
+                return templateId;
+            } finally {
+                Files.deleteIfExists(template);
+            }
+        } finally {
+            wordValidationSlots.release();
+        }
     }
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Overview overview() {

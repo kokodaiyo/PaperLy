@@ -1,5 +1,23 @@
 name: paperly
 services:
+  rabbitmq:
+    image: rabbitmq:4.1-management-alpine
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${PAPERLY_RABBITMQ_USER:-paperly}
+      RABBITMQ_DEFAULT_PASS: ${PAPERLY_RABBITMQ_PASSWORD:-paperly_local}
+    ports:
+      - "127.0.0.1:${PAPERLY_RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${PAPERLY_RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   redis:
     image: redis:7-alpine
     restart: unless-stopped
@@ -63,6 +81,8 @@ services:
       PAPERLY_DB_PASSWORD: ${PAPERLY_DB_PASSWORD:-paperly_local}
       PAPERLY_DB_POOL_SIZE: ${PAPERLY_DB_POOL_SIZE:-24}
       PAPERLY_DB_CONNECTION_TIMEOUT_MS: ${PAPERLY_DB_CONNECTION_TIMEOUT_MS:-8000}
+      PAPERLY_WORD_VALIDATION_CONCURRENCY: ${PAPERLY_WORD_VALIDATION_CONCURRENCY:-4}
+      PAPERLY_WORD_VALIDATION_WAIT_SECONDS: ${PAPERLY_WORD_VALIDATION_WAIT_SECONDS:-20}
       PAPERLY_STORAGE_MODE: ${PAPERLY_STORAGE_MODE:-local}
       PAPERLY_STORAGE_DIRECTORY: /app/files
       PAPERLY_MINIO_ENDPOINT: http://minio:9000
@@ -96,6 +116,11 @@ services:
       target: worker
     environment:
       SPRING_PROFILES_ACTIVE: local
+      PAPERLY_WORKER_CONCURRENCY: ${PAPERLY_WORKER_CONCURRENCY:-1}
+      PAPERLY_RABBITMQ_HOST: rabbitmq
+      PAPERLY_RABBITMQ_PORT: 5672
+      PAPERLY_RABBITMQ_USER: ${PAPERLY_RABBITMQ_USER:-paperly}
+      PAPERLY_RABBITMQ_PASSWORD: ${PAPERLY_RABBITMQ_PASSWORD:-paperly_local}
       PAPERLY_DB_URL: jdbc:postgresql://postgres:5432/${PAPERLY_DB_NAME:-paperly}?connectTimeout=5&socketTimeout=10
       PAPERLY_DB_USER: ${PAPERLY_DB_USER:-paperly}
       PAPERLY_DB_PASSWORD: ${PAPERLY_DB_PASSWORD:-paperly_local}
@@ -127,6 +152,7 @@ services:
       - backend
 
 volumes:
+  rabbitmq_data:
   postgres_data:
   backend_logs:
   worker_logs:

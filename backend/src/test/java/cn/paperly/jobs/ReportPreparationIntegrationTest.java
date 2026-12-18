@@ -1,7 +1,7 @@
-package cn.paperly;
+package cn.paperly.jobs;
 
 import cn.paperly.identity.UserPrincipal;
-import cn.paperly.jobs.*;
+import cn.paperly.report.TemplateService;
 import com.fasterxml.jackson.databind.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.*;
@@ -17,9 +17,11 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.*;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.*;
 import java.io.*;
@@ -27,12 +29,18 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.spy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties = {"paperly.report.word-validation-concurrency=4", "paperly.report.word-validation-wait-seconds=1"})
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 @Testcontainers
@@ -51,6 +59,8 @@ class ReportPreparationIntegrationTest {
     static final UUID STUDENT=UUID.fromString("00000000-0000-0000-0000-000000000001"),TEACHER=UUID.fromString("00000000-0000-0000-0000-000000000002");
     @Autowired MockMvc mvc;@Autowired ObjectMapper mapper;@Autowired JdbcTemplate jdbc;
     @Autowired PlatformTransactionManager transactions;@Autowired DocumentJobs jobs;@Autowired cn.paperly.files.ReportFiles files;
+    @Autowired cn.paperly.files.PrivateStorage privateStorage;
+    @MockitoSpyBean TemplateService templates;
     UUID other;
     @BeforeEach void reset()throws Exception{
         jdbc.execute("TRUNCATE student_report, notification_outbox, user_notification CASCADE");
@@ -91,6 +101,36 @@ class ReportPreparationIntegrationTest {
         as(get("/api/v1/files/"+first),TEACHER,"TEACHER").andExpect(status().isNotFound());
         call(get(DRAFT)).andExpect(jsonPath("$.revision").value(2));
     }
+    @Test void saturatedWordValidationWaitsOutsideTransactionsAndKeepsTheDraft() throws Exception {
+        var admitted = new CountDownLatch(4);
+        var release = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            admitted.countDown();
+            assertThat(release.await(10, TimeUnit.SECONDS)).isTrue();
+            return invocation.callRealMethod();
+        }).when(templates).id();
+
+        var requests = Executors.newFixedThreadPool(4);
+        var responses = new ArrayList<Future<Integer>>();
+        try {
+            for (int i = 0; i < 4; i++) {
+                responses.add(requests.submit(() -> upload("rationale", 0).andReturn().getResponse().getStatus()));
+            }
+            assertThat(admitted.await(10, TimeUnit.SECONDS)).isTrue();
+            upload("rationale", 0).andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.code").value("WORD_VALIDATION_BUSY"));
+            call(get(DRAFT)).andExpect(jsonPath("$.revision").value(0)).andExpect(jsonPath("$.sections").isEmpty());
+            release.countDown();
+            var statuses = new ArrayList<Integer>();
+            for (var response : responses) statuses.add(response.get(10, TimeUnit.SECONDS));
+            assertThat(statuses).containsExactlyInAnyOrder(200, 409, 409, 409);
+            call(get(DRAFT)).andExpect(jsonPath("$.revision").value(1));
+        } finally {
+            release.countDown();
+            requests.shutdownNow();
+        }
+    }
     @Test void taskDeduplicationSnapshotStalenessAndOwnership()throws Exception{
         prepare();long rev=revision();var first=generate(rev);var again=generate(rev);assertThat(first.path("id")).isEqualTo(again.path("id"));
         as(get("/api/v1/document-jobs/"+first.path("id").asText()),other,"STUDENT").andExpect(status().isNotFound());
@@ -106,14 +146,18 @@ class ReportPreparationIntegrationTest {
         var second=CompletableFuture.supplyAsync(()->concurrentGenerate(gate,revision));
         gate.countDown();assertThat(first.get()).isEqualTo(second.get());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM document_job",Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM document_dispatch",Integer.class)).isEqualTo(1);
     }
     private String concurrentGenerate(CountDownLatch gate,long revision){try{gate.await();return generate(revision).path("id").asText();}catch(Exception e){throw new RuntimeException(e);}}
 
     @Test void realWordPdfGenerationSubmissionHistoryWithdrawalAndAuthorization()throws Exception{
         prepare();long rev=revision();var created=generate(rev);String id=created.path("id").asText();
-        worker(soffice()).poll();
+        worker(soffice()).receive(id);
         var job=json(call(get("/api/v1/document-jobs/"+id)).andExpect(jsonPath("$.status").value("SUCCEEDED")));
         String word=job.path("wordFileId").asText(),pdf=job.path("pdfFileId").asText();
+        worker(soffice()).receive(id);
+        call(get("/api/v1/document-jobs/"+id)).andExpect(jsonPath("$.attempts").value(1))
+                .andExpect(jsonPath("$.wordFileId").value(word)).andExpect(jsonPath("$.pdfFileId").value(pdf));
         var full=call(get("/api/v1/files/"+pdf)).andExpect(status().isOk()).andExpect(content().contentType("application/pdf")).andReturn().getResponse().getContentAsByteArray();
         assertThat(new String(full,0,4,java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("%PDF");
         call(get("/api/v1/files/"+pdf).header("Range","bytes=0-3")).andExpect(status().isPartialContent()).andExpect(content().bytes(Arrays.copyOf(full,4)));
@@ -149,7 +193,7 @@ class ReportPreparationIntegrationTest {
         prepare();
         long revision = revision();
         String firstJob = generate(revision).path("id").asText();
-        worker(soffice()).poll();
+        worker(soffice()).receive(firstJob);
         var first = json(submit(firstJob, revision).andExpect(status().isOk())
                 .andExpect(jsonPath("$.submittedAdvisorId").value(TEACHER.toString()))
                 .andExpect(jsonPath("$.courseFileId").isString()));
@@ -204,7 +248,7 @@ class ReportPreparationIntegrationTest {
         confirm(courses, revision()).andExpect(status().isOk());
         long newRevision = revision();
         String secondJob = generate(newRevision).path("id").asText();
-        worker(soffice()).poll();
+        worker(soffice()).receive(secondJob);
         var second = json(submit(secondJob, newRevision).andExpect(status().isOk())
                 .andExpect(jsonPath("$.sourceVersionId").value(firstId))
                 .andExpect(jsonPath("$.submittedAdvisorId").value(newAdvisor.toString())));
@@ -232,7 +276,7 @@ class ReportPreparationIntegrationTest {
                         "reportDate", "2026-12-17")))).andExpect(status().isOk());
         long thirdRevision = revision();
         String thirdJob = generate(thirdRevision).path("id").asText();
-        worker(soffice()).poll();
+        worker(soffice()).receive(thirdJob);
         var third = json(submit(thirdJob, thirdRevision).andExpect(status().isOk()));
         call(get(BASE + "/overview")).andExpect(jsonPath("$.status").value("PENDING_REVIEW"))
                 .andExpect(jsonPath("$.effectiveVersion.id").value(secondId));
@@ -248,7 +292,7 @@ class ReportPreparationIntegrationTest {
         prepare();
         long revision = revision();
         String jobId = generate(revision).path("id").asText();
-        worker(soffice()).poll();
+        worker(soffice()).receive(jobId);
         String id = json(submit(jobId, revision).andExpect(status().isOk())).path("id").asText();
         var gate = new CountDownLatch(1);
         var withdraw = CompletableFuture.supplyAsync(() -> race(gate, post(BASE + "/versions/" + id + "/withdraw"), STUDENT, "STUDENT"));
@@ -280,12 +324,65 @@ class ReportPreparationIntegrationTest {
 
     @Test void temporaryFailureRetryAndExpiredLeaseRecoveryAreBounded()throws Exception{
         prepare();String id=generate(revision()).path("id").asText();
-        worker("/missing/paperly-soffice").poll();
+        worker("/missing/paperly-soffice").receive(id);
         call(get("/api/v1/document-jobs/"+id)).andExpect(jsonPath("$.status").value("RETRY_WAIT")).andExpect(jsonPath("$.attempts").value(1));
+        worker(soffice()).receive(id);
+        assertThat(jdbc.queryForObject("SELECT next_publish_at = available_at FROM document_dispatch JOIN document_job ON id = job_id WHERE id = ?",
+                Boolean.class, UUID.fromString(id))).isTrue();
         jdbc.update("UPDATE document_job SET status='RUNNING',lease_until=clock_timestamp()-interval '1 second',lease_token=?,attempts=3 WHERE id=?",UUID.randomUUID(),UUID.fromString(id));
         worker(soffice()).recover();
         call(get("/api/v1/document-jobs/"+id)).andExpect(jsonPath("$.status").value("FAILED"));
         assertThat(generate(revision()).path("id").asText()).isNotEqualTo(id);
+    }
+
+    @Test void failedPublicationRollsBackBothReferencesAndLeavesObjectsForCleanup() throws Exception {
+        prepare();
+        String id = generate(revision()).path("id").asText();
+        UUID jobId = UUID.fromString(id);
+        jdbc.execute("""
+                CREATE FUNCTION reject_document_completion() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN RAISE EXCEPTION 'Simulated failure committing document result'; END;
+                $$
+                """);
+        jdbc.execute("""
+                CREATE TRIGGER reject_document_completion BEFORE UPDATE ON document_job
+                FOR EACH ROW WHEN (NEW.status = 'SUCCEEDED') EXECUTE FUNCTION reject_document_completion()
+                """);
+        try {
+            worker(soffice()).receive(id);
+        } finally {
+            jdbc.execute("DROP TRIGGER reject_document_completion ON document_job");
+            jdbc.execute("DROP FUNCTION reject_document_completion()");
+        }
+        call(get("/api/v1/document-jobs/" + id)).andExpect(jsonPath("$.status").value("RETRY_WAIT"))
+                .andExpect(jsonPath("$.wordFileId").isEmpty()).andExpect(jsonPath("$.pdfFileId").isEmpty());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM report_file WHERE owner_id = ? AND kind IN ('DOCX','PDF')",
+                Integer.class, STUDENT)).isZero();
+        var keys = jdbc.queryForList("SELECT object_key FROM document_output_upload WHERE job_id = ?", UUID.class, jobId);
+        assertThat(keys).hasSize(2);
+        for (UUID key : keys) assertThat(privateStorage.size(key.toString())).isPositive();
+        jdbc.update("UPDATE document_output_upload SET cleanup_after = clock_timestamp() WHERE job_id = ?", jobId);
+        worker(soffice()).cleanUnpublishedOutputs();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM document_output_upload WHERE job_id = ?", Integer.class, jobId)).isZero();
+        for (UUID key : keys) assertThatThrownBy(() -> privateStorage.size(key.toString())).isInstanceOf(Exception.class);
+    }
+
+    @Test void aStagedObjectReservedForCleanupCannotBecomeAResult() throws Exception {
+        prepare();
+        String id = generate(revision()).path("id").asText();
+        var outputFiles = spy(files);
+        doAnswer(call -> {
+            Object uploaded = call.callRealMethod();
+            jdbc.update("UPDATE document_output_upload SET discarding = true WHERE object_key = ?", call.getArgument(3, UUID.class));
+            return uploaded;
+        }).when(outputFiles).stageOutput(any(Path.class), eq("PDF"), anyString(), any(UUID.class));
+        var worker = new DocumentWorker(jdbc, transactions, jobs, new DocumentOutbox(jdbc), outputFiles,
+                mapper, "target/test-worker", soffice(), 120, 180, 20);
+        worker.receive(id);
+        call(get("/api/v1/document-jobs/" + id)).andExpect(jsonPath("$.status").value("RETRY_WAIT"))
+                .andExpect(jsonPath("$.wordFileId").isEmpty()).andExpect(jsonPath("$.pdfFileId").isEmpty());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM document_output_upload WHERE job_id = ?",
+                Integer.class, UUID.fromString(id))).isEqualTo(2);
     }
     @Test void identityAndTemplateChangesInvalidateGeneratedInputAndTemplateEndpointsAreProtected()throws Exception{
         prepare();String id=generate(revision()).path("id").asText();
@@ -308,7 +405,7 @@ class ReportPreparationIntegrationTest {
         assertThat(jobs.encode(legacy)).doesNotContain("generatorVersion");
         jdbc.update("UPDATE document_job SET input_json=?::jsonb,input_hash=? WHERE id=?",jobs.encode(legacy),jobs.hash(legacy),UUID.fromString(id));
         call(get("/api/v1/document-jobs/"+id)).andExpect(jsonPath("$.stale").value(true));
-        worker(soffice()).poll();
+        worker(soffice()).receive(id);
         call(get("/api/v1/document-jobs/"+id)).andExpect(jsonPath("$.status").value("FAILED"))
                 .andExpect(jsonPath("$.errorCode").value("GENERATOR_VERSION_CHANGED"));
         assertThat(generate(revision).path("id").asText()).isNotEqualTo(id);
@@ -320,7 +417,7 @@ class ReportPreparationIntegrationTest {
         call(put(DRAFT+"/plan").contentType(MediaType.APPLICATION_JSON).content("{\"expectedRevision\":2,\"plans\":[{\"startDate\":\"2026-12-17\",\"endDate\":\"2027-01-01\",\"work\":\"研究和开发\",\"outcome\":\"完整系统\"}]}")).andExpect(status().isOk());
         int r=3;for(String s:cn.paperly.documents.ReportData.SECTION_KEYS)upload(s,r++).andExpect(status().isOk());
     }
-    private DocumentWorker worker(String office){return new DocumentWorker(jdbc,transactions,jobs,files,mapper,"target/test-worker",office,120);}
+    private DocumentWorker worker(String office){return new DocumentWorker(jdbc, transactions, jobs, new DocumentOutbox(jdbc), files, mapper, "target/test-worker", office, 120, 180, 20);}
     private String soffice(){String mac="/Applications/LibreOffice.app/Contents/MacOS/soffice";return System.getenv().getOrDefault("PAPERLY_SOFFICE",Files.exists(Path.of(mac))?mac:"soffice");}
     private long revision()throws Exception{return json(call(get(DRAFT))).path("revision").asLong();}
     private JsonNode generate(long rev)throws Exception{return json(call(post(DRAFT+"/document-jobs").contentType(MediaType.APPLICATION_JSON).content("{\"expectedRevision\":"+rev+"}")).andExpect(status().isOk()));}

@@ -19,15 +19,43 @@ public class ReportFiles {
     private final CurrentUser current;
     public ReportFiles(JdbcTemplate jdbc, PrivateStorage storage, CurrentUser current) { this.jdbc = jdbc; this.storage = storage; this.current = current; }
     public FileInfo save(Path source, UUID owner, String kind, String name) {
-        UUID id = UUID.randomUUID(); String key = UUID.randomUUID().toString();
         try {
-            long size = Files.size(source); if (size == 0) throw new IOException("Empty object");
-            String sha = hash(source); storage.put(key, source);
-            jdbc.update("INSERT INTO report_file(id, owner_id, kind, file_name, object_key, bytes, sha256) VALUES (?,?,?,?,?,?,?)",
-                    id, owner, kind, cleanName(name), key, size, sha);
-            return new FileInfo(id, kind, cleanName(name), size, sha);
+            var uploaded = upload(source, kind, name, UUID.randomUUID());
+            record(uploaded, owner);
+            return uploaded.info();
         } catch (Exception e) { throw unavailable(e); }
     }
+
+    public Stored stageOutput(Path source, String kind, String name, UUID key) {
+        try {
+            var uploaded = upload(source, kind, name, key);
+            try (var input = open(uploaded)) {
+                if (!hash(input).equals(uploaded.info().sha256())) throw new IOException("Stored output checksum mismatch");
+            }
+            return uploaded;
+        } catch (Exception error) {
+            throw unavailable(error);
+        }
+    }
+
+    private Stored upload(Path source, String kind, String name, UUID key) throws Exception {
+        long size = Files.size(source);
+        if (size == 0) throw new IOException("Empty object");
+        var file = new FileInfo(UUID.randomUUID(), kind, cleanName(name), size, hash(source));
+        storage.put(key.toString(), source);
+        return new Stored(file, key.toString());
+    }
+
+    public void record(Stored stored, UUID owner) {
+        var file = stored.info();
+        jdbc.update("INSERT INTO report_file(id, owner_id, kind, file_name, object_key, bytes, sha256) VALUES (?,?,?,?,?,?,?)",
+                file.id(), owner, file.kind(), file.fileName(), stored.key(), file.bytes(), file.sha256());
+    }
+
+    public void removeUnpublished(UUID key) throws Exception {
+        storage.remove(key.toString());
+    }
+
     public FileInfo info(UUID id) { return stored(id).info(); }
     public Stored stored(UUID id) {
         var rows = jdbc.query("SELECT id, kind, file_name, bytes, sha256, object_key FROM report_file WHERE id = ?",
@@ -74,9 +102,14 @@ public class ReportFiles {
         if (!hash(target).equals(saved.info().sha256())) throw new IOException("Object checksum mismatch");
     }
     public static String hash(Path file) throws IOException {
+        try (var input = Files.newInputStream(file)) { return hash(input); }
+    }
+    private static String hash(InputStream input) throws IOException {
         try {
             var md = MessageDigest.getInstance("SHA-256");
-            try (var input = Files.newInputStream(file)) { byte[] b = new byte[65536]; int n; while ((n = input.read(b)) != -1) md.update(b, 0, n); }
+            byte[] buffer = new byte[65536];
+            int count;
+            while ((count = input.read(buffer)) != -1) md.update(buffer, 0, count);
             return HexFormat.of().formatHex(md.digest());
         } catch (NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
     }

@@ -2084,7 +2084,7 @@
       "put": {
         "operationId": "uploadReportSection",
         "summary": "上传或替换五部分 Word",
-        "description": "仅接受 .docx，100 MiB。执行与排版模块相同的损坏、加密、压缩包及复杂内容校验。成功后增加修订号。非法文件不替换旧文件。422 返回具体文档错误码及处理方式。",
+        "description": "仅接受 .docx，100 MiB。执行与排版模块相同的损坏、加密、压缩包及复杂内容校验。成功后增加修订号。422 返回具体文档错误码。校验名额等待超时返回 503 WORD_VALIDATION_BUSY，保存时发现模板版本与校验使用的版本不符则返回 409 REPORT_TEMPLATE_CHANGED。",
         "x-roles": [
           "STUDENT"
         ],
