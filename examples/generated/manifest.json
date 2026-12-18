@@ -1,0 +1,23 @@
+{
+  "jobId" : "2278dd05-72c7-4605-8a12-366e5d9fb9f9",
+  "draftRevision" : "demo-revision-1",
+  "createdAt" : "2026-12-16T04:39:28.850318Z",
+  "status" : "SUCCEEDED",
+  "inputSha256" : "5e1010d1f86472b8f87978392720d9b3e57492dc22ea869b1ee74ff709f9a833",
+  "sourceSha256" : {
+    "template" : "58636798e49a76ac2861a3cb6c9e0cc172f77000905fb93b914eaab8cd7a897a",
+    "rationale" : "578c0aeaff4b888e59694e0dbfb59a35950a88b5bf1a7264f1a3cf6cb5f95572",
+    "objectives" : "4349d8b549106e38926f3e643f410472bed91aa4b0846a767002f6de481cea81",
+    "design" : "38f67a5e36fa8255f5ffd334412e00b05a481c6c685c222e926d02b7aee1f291",
+    "features" : "891d7be120856408c2700a7d3d9d93aedd3228ad4d17e63874e68ea8db191b3c",
+    "conditions" : "7e2ea32b31ae29102f603375ec125c4684857a0743ec4d0ea33d89fe471ffb17",
+    "data" : "0ec0f36c4f55ee977aa9362a3355476067a3d2ea5cabdbdf1ffab273c26ea190"
+  },
+  "startedAt" : "2026-12-16T04:39:28.884612Z",
+  "completedAt" : "2026-12-16T04:39:31.521650Z",
+  "pages" : 8,
+  "word" : "report.docx",
+  "pdf" : "report.pdf",
+  "wordSha256" : "4b6380e551ed915f7b8117c69f08b2e97dc6764b7a79d16b1e9a682fdd416caf",
+  "pdfSha256" : "f87bd6d568c311af4afaacb29fddd8ace04d1b912f36e18848dfaf8c948886b8"
+}

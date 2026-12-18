@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: paperly_load
+      POSTGRES_USER: paperly_load
+      POSTGRES_PASSWORD: isolated_load_test
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paperly_load -d paperly_load"]
+      interval: 1s
+      timeout: 2s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 2s
+      retries: 20
+
+  backend:
+    image: eclipse-temurin:17-jre-noble
+    working_dir: /paperly
+    command: ["java", "-jar", "/paperly/app.jar"]
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      PAPERLY_SERVER_ADDRESS: 0.0.0.0
+      PAPERLY_DB_URL: jdbc:postgresql://postgres:5432/paperly_load
+      PAPERLY_DB_USER: paperly_load
+      PAPERLY_DB_PASSWORD: isolated_load_test
+      PAPERLY_REDIS_HOST: redis
+      PAPERLY_REDIS_PORT: 6379
+      PAPERLY_REPORT_TEMPLATE: /paperly/template.docx
+      PAPERLY_STORAGE_DIRECTORY: /tmp/paperly-files
+      PAPERLY_LOG_FILE: /tmp/backend.log
+    volumes:
+      - "${PAPERLY_LOAD_ROOT:?}/backend/target/paperly-backend-0.1.0.jar:/paperly/app.jar:ro"
+      - "${PAPERLY_LOAD_ROOT:?}/word模版.docx:/paperly/template.docx:ro"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  nginx: &nginx
+    image: nginx:1.28-alpine
+    ports:
+      - "127.0.0.1::80"
+    environment: &edge
+      NGINX_ENVSUBST_FILTER: "^PAPERLY_NGINX_BOOKING_"
+      PAPERLY_NGINX_BOOKING_RATE: ${PAPERLY_NGINX_BOOKING_RATE:-500}
+      PAPERLY_NGINX_BOOKING_BURST: ${PAPERLY_NGINX_BOOKING_BURST:-2499}
+      PAPERLY_NGINX_BOOKING_DELAY_AFTER: ${PAPERLY_NGINX_BOOKING_DELAY_AFTER:-199}
+    volumes:
+      - "${PAPERLY_LOAD_ROOT:?}/frontend/nginx-main.conf:/etc/nginx/nginx.conf:ro"
+      - "${PAPERLY_LOAD_ROOT:?}/frontend/nginx.conf:/etc/nginx/templates/default.conf.template:ro"
+    depends_on:
+      - backend
+
+  nginx-overload:
+    <<: *nginx
+    environment:
+      <<: *edge
+      PAPERLY_NGINX_BOOKING_RATE: 1
+      PAPERLY_NGINX_BOOKING_BURST: 2
+      PAPERLY_NGINX_BOOKING_DELAY_AFTER: 1

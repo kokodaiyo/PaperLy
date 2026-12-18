@@ -1,0 +1,118 @@
+{
+  "status" : "PASSED",
+  "scope" : "serialized XML order, image bytes, character offsets, floating anchor/wrap properties; PDF coordinates tested separately",
+  "floatingGroupPolicy" : "borderless cantSplit row; no text/image reordering; short anchor paragraphs include subsequent wrap text",
+  "generatedClosingParagraphs" : [ ],
+  "floatingLayoutGroups" : [ "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:tbl[1]", "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:tbl[2]" ],
+  "sections" : [ {
+    "section" : 1,
+    "status" : "PASSED",
+    "pictures" : [ ],
+    "numberingChanges" : 4,
+    "events" : 22
+  }, {
+    "section" : 2,
+    "status" : "PASSED",
+    "pictures" : [ {
+      "followingText" : "图：独立图片 A1",
+      "outputSizeEmu" : [ 6101715, 3559334 ],
+      "precedingText" : "INLINE_BEFORE：独立图片应位于本段之后。",
+      "sourceSizeEmu" : [ 6858000, 4000500 ],
+      "kind" : "inline",
+      "occurrence" : 0,
+      "characterOffset" : 0,
+      "sha256" : "f2e8181af71869bcccbbcf24adb4f9a95f2f90b9806db973968401e069047cbb",
+      "event" : 2
+    }, {
+      "followingText" : "WRAP_LEFT_BEFORE",
+      "outputSizeEmu" : [ 594360, 346710 ],
+      "precedingText" : "图：独立图片 A1",
+      "sourceSizeEmu" : [ 594360, 346710 ],
+      "kind" : "inline",
+      "occurrence" : 0,
+      "characterOffset" : 9,
+      "sha256" : "a4183fa8a9405c34b9fcff6fbb88dfbe5cb330347eef3175f1923703db7378e5",
+      "event" : 4
+    }, {
+      "followingText" : "WRAP_LEFT_BEFORE",
+      "outputSizeEmu" : [ 594360, 346710 ],
+      "precedingText" : "图：独立图片 A1",
+      "sourceSizeEmu" : [ 594360, 346710 ],
+      "kind" : "inline",
+      "occurrence" : 1,
+      "characterOffset" : 21,
+      "sha256" : "5095b0a2da464f124c27fbe46417d38d7b57a040be3fbead2b267dcec190f956",
+      "event" : 4
+    }, {
+      "followingText" : "WRAP_LEFT_AFTER",
+      "outputSizeEmu" : [ 1280160, 746760 ],
+      "precedingText" : "WRAP_LEFT_BEFORE",
+      "sourceSizeEmu" : [ 1280160, 746760 ],
+      "kind" : "anchor",
+      "occurrence" : 0,
+      "characterOffset" : 0,
+      "sha256" : "a4183fa8a9405c34b9fcff6fbb88dfbe5cb330347eef3175f1923703db7378e5",
+      "event" : 6
+    }, {
+      "followingText" : "WRAP_RIGHT_AFTER",
+      "outputSizeEmu" : [ 1280160, 746760 ],
+      "precedingText" : "WRAP_RIGHT_BEFORE",
+      "sourceSizeEmu" : [ 1280160, 746760 ],
+      "kind" : "anchor",
+      "occurrence" : 0,
+      "characterOffset" : 0,
+      "sha256" : "5095b0a2da464f124c27fbe46417d38d7b57a040be3fbead2b267dcec190f956",
+      "event" : 9
+    }, {
+      "followingText" : "图：重复图片 A1，保持第二次出现位置",
+      "outputSizeEmu" : [ 1005840, 586740 ],
+      "precedingText" : "WRAP_RIGHT_AFTER",
+      "sourceSizeEmu" : [ 1005840, 586740 ],
+      "kind" : "inline",
+      "occurrence" : 0,
+      "characterOffset" : 0,
+      "sha256" : "f2e8181af71869bcccbbcf24adb4f9a95f2f90b9806db973968401e069047cbb",
+      "event" : 11
+    } ],
+    "numberingChanges" : 3,
+    "events" : 13
+  }, {
+    "section" : 3,
+    "status" : "PASSED",
+    "pictures" : [ {
+      "followingText" : "",
+      "outputSizeEmu" : [ 3346450, 1952096 ],
+      "precedingText" : "",
+      "sourceSizeEmu" : [ 5486400, 3200400 ],
+      "kind" : "inline",
+      "occurrence" : 0,
+      "characterOffset" : 18,
+      "sha256" : "fa59bfb39480b5f7994e351c167884af5c8aa3d304b023808e8208b9e83e9569",
+      "event" : 23
+    }, {
+      "followingText" : "图：跨页后的图片 C3",
+      "outputSizeEmu" : [ 2743200, 1600200 ],
+      "precedingText" : "PAGE_IMAGE_BEFORE",
+      "sourceSizeEmu" : [ 2743200, 1600200 ],
+      "kind" : "inline",
+      "occurrence" : 0,
+      "characterOffset" : 0,
+      "sha256" : "5095b0a2da464f124c27fbe46417d38d7b57a040be3fbead2b267dcec190f956",
+      "event" : 44
+    } ],
+    "numberingChanges" : 3,
+    "events" : 47
+  }, {
+    "section" : 4,
+    "status" : "PASSED",
+    "pictures" : [ ],
+    "numberingChanges" : 1,
+    "events" : 6
+  }, {
+    "section" : 5,
+    "status" : "PASSED",
+    "pictures" : [ ],
+    "numberingChanges" : 1,
+    "events" : 6
+  } ]
+}

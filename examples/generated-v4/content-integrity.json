@@ -1,0 +1,58 @@
+{
+  "scope" : "serialized XML order, image bytes, character offsets, floating anchor/wrap properties; PDF coordinates tested separately",
+  "status" : "PASSED",
+  "sections" : [ {
+    "events" : 22,
+    "numberingChanges" : 4,
+    "pictures" : [ ],
+    "status" : "PASSED",
+    "section" : 1
+  }, {
+    "events" : 8,
+    "numberingChanges" : 2,
+    "pictures" : [ {
+      "event" : 6,
+      "sha256" : "fbaa27b187241383cfe808ba13e69a6e3c9fac30da21742dee780910f106dc83",
+      "characterOffset" : 0,
+      "occurrence" : 0,
+      "kind" : "inline",
+      "sourceSizeEmu" : [ 6858000, 2057400 ],
+      "precedingText" : "检查生成文件可以打开并支持下载。",
+      "outputSizeEmu" : [ 6101715, 1830515 ],
+      "followingText" : "图：文档生成与转换流程"
+    } ],
+    "status" : "PASSED",
+    "section" : 2
+  }, {
+    "events" : 55,
+    "numberingChanges" : 3,
+    "pictures" : [ {
+      "event" : 6,
+      "sha256" : "fbaa27b187241383cfe808ba13e69a6e3c9fac30da21742dee780910f106dc83",
+      "characterOffset" : 0,
+      "occurrence" : 0,
+      "kind" : "inline",
+      "sourceSizeEmu" : [ 6858000, 2057400 ],
+      "precedingText" : "检查生成文件可以打开并支持下载。",
+      "outputSizeEmu" : [ 6101715, 1830515 ],
+      "followingText" : "图：文档生成与转换流程"
+    } ],
+    "status" : "PASSED",
+    "section" : 3
+  }, {
+    "events" : 6,
+    "numberingChanges" : 1,
+    "pictures" : [ ],
+    "status" : "PASSED",
+    "section" : 4
+  }, {
+    "events" : 6,
+    "numberingChanges" : 1,
+    "pictures" : [ ],
+    "status" : "PASSED",
+    "section" : 5
+  } ],
+  "floatingLayoutGroups" : [ ],
+  "generatedClosingParagraphs" : [ ],
+  "floatingGroupPolicy" : "borderless cantSplit row; no text/image reordering; short anchor paragraphs include subsequent wrap text"
+}

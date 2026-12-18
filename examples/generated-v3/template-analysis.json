@@ -1,0 +1,449 @@
+{
+  "templateSha256" : "cf69940d17ce6e2346fbaa1c105e71dafb96ecd2501b99150d43e5311d0abdcf",
+  "analysisVersion" : 2,
+  "contentWidthTwips" : 9637,
+  "contentHeightTwips" : 13958,
+  "paragraphFormats" : [ {
+    "section" : 1,
+    "role" : "BODY",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[3]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"420\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 1,
+    "role" : "HEADING",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[2]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"22\"/><w:b/><w:bCs/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"428\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:hAnsi=\"宋体\"/><w:b/><w:bCs/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 1,
+    "role" : "SUBHEADING",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[6]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"22\"/><w:b/><w:bCs/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"428\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:hAnsi=\"宋体\"/><w:b/><w:bCs/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 1,
+    "role" : "REFERENCE_TITLE",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[13]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:b/><w:bCs/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"428\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:b/><w:bCs/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 1,
+    "role" : "REFERENCE",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[14]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"420\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 1,
+    "role" : "IMAGE",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[6]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:noProof/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 1,
+    "role" : "FIGURE_CAPTION",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[7]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Arial\" w:cs=\"Times New Roman\" w:eastAsia=\"黑体\" w:hAnsi=\"Arial\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:szCs w:val=\"22\"/><w:sz w:val=\"20\"/></w:rPr>",
+    "styleChain" : [ "a", "aa" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:pStyle w:val=\"aa\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"center\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 1,
+    "role" : "TABLE_CAPTION",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[7]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Arial\" w:cs=\"Times New Roman\" w:eastAsia=\"黑体\" w:hAnsi=\"Arial\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:szCs w:val=\"22\"/><w:sz w:val=\"20\"/></w:rPr>",
+    "styleChain" : [ "a", "aa" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:pStyle w:val=\"aa\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"center\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 2,
+    "role" : "BODY",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[3]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"420\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 2,
+    "role" : "HEADING",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[2]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"22\"/><w:b/><w:bCs/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"428\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:hAnsi=\"宋体\"/><w:b/><w:bCs/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 2,
+    "role" : "SUBHEADING",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[16]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"22\"/><w:b/><w:bCs/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"428\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:hAnsi=\"宋体\"/><w:b/><w:bCs/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 2,
+    "role" : "REFERENCE_TITLE",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[13]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:b/><w:bCs/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"428\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:b/><w:bCs/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 2,
+    "role" : "REFERENCE",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[14]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"420\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 2,
+    "role" : "IMAGE",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[6]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:noProof/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 2,
+    "role" : "FIGURE_CAPTION",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[7]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Arial\" w:cs=\"Times New Roman\" w:eastAsia=\"黑体\" w:hAnsi=\"Arial\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:szCs w:val=\"22\"/><w:sz w:val=\"20\"/></w:rPr>",
+    "styleChain" : [ "a", "aa" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:pStyle w:val=\"aa\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"center\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 2,
+    "role" : "TABLE_CAPTION",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[7]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Arial\" w:cs=\"Times New Roman\" w:eastAsia=\"黑体\" w:hAnsi=\"Arial\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:szCs w:val=\"22\"/><w:sz w:val=\"20\"/></w:rPr>",
+    "styleChain" : [ "a", "aa" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:pStyle w:val=\"aa\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"center\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 3,
+    "role" : "BODY",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[4]/w:tr[1]/w:tc[1]/w:p[3]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"420\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 3,
+    "role" : "HEADING",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[4]/w:tr[1]/w:tc[1]/w:p[2]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"22\"/><w:b/><w:bCs/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"428\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:hAnsi=\"宋体\"/><w:b/><w:bCs/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 3,
+    "role" : "SUBHEADING",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[6]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"22\"/><w:b/><w:bCs/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"428\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:hAnsi=\"宋体\"/><w:b/><w:bCs/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 3,
+    "role" : "REFERENCE_TITLE",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[13]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:b/><w:bCs/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"428\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:b/><w:bCs/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 3,
+    "role" : "REFERENCE",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[14]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"420\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 3,
+    "role" : "IMAGE",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[6]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:noProof/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 3,
+    "role" : "FIGURE_CAPTION",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[7]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Arial\" w:cs=\"Times New Roman\" w:eastAsia=\"黑体\" w:hAnsi=\"Arial\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:szCs w:val=\"22\"/><w:sz w:val=\"20\"/></w:rPr>",
+    "styleChain" : [ "a", "aa" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:pStyle w:val=\"aa\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"center\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 3,
+    "role" : "TABLE_CAPTION",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[7]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Arial\" w:cs=\"Times New Roman\" w:eastAsia=\"黑体\" w:hAnsi=\"Arial\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:szCs w:val=\"22\"/><w:sz w:val=\"20\"/></w:rPr>",
+    "styleChain" : [ "a", "aa" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:pStyle w:val=\"aa\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"center\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 4,
+    "role" : "BODY",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[5]/w:tr[1]/w:tc[1]/w:p[2]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\"/><w:ind w:firstLine=\"420\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 4,
+    "role" : "HEADING",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[5]/w:tr[1]/w:tc[1]/w:p[4]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:b/><w:bCs/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"428\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:eastAsia=\"黑体\" w:hAnsi=\"Times New Roman\"/><w:b/><w:bCs/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 4,
+    "role" : "SUBHEADING",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[6]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"22\"/><w:b/><w:bCs/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"428\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:hAnsi=\"宋体\"/><w:b/><w:bCs/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 4,
+    "role" : "REFERENCE_TITLE",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[13]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:b/><w:bCs/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"428\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:b/><w:bCs/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 4,
+    "role" : "REFERENCE",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[14]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"420\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 4,
+    "role" : "IMAGE",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[6]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:noProof/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 4,
+    "role" : "FIGURE_CAPTION",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[7]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Arial\" w:cs=\"Times New Roman\" w:eastAsia=\"黑体\" w:hAnsi=\"Arial\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:szCs w:val=\"22\"/><w:sz w:val=\"20\"/></w:rPr>",
+    "styleChain" : [ "a", "aa" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:pStyle w:val=\"aa\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"center\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 4,
+    "role" : "TABLE_CAPTION",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[7]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Arial\" w:cs=\"Times New Roman\" w:eastAsia=\"黑体\" w:hAnsi=\"Arial\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:szCs w:val=\"22\"/><w:sz w:val=\"20\"/></w:rPr>",
+    "styleChain" : [ "a", "aa" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:pStyle w:val=\"aa\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"center\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 5,
+    "role" : "BODY",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[5]/w:tr[2]/w:tc[1]/w:p[3]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"420\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 5,
+    "role" : "HEADING",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[5]/w:tr[2]/w:tc[1]/w:p[2]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:b/><w:bCs/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"428\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:cs=\"宋体\" w:hAnsi=\"宋体\"/><w:b/><w:bCs/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : false
+  }, {
+    "section" : 5,
+    "role" : "SUBHEADING",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[6]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"22\"/><w:b/><w:bCs/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"428\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:hAnsi=\"宋体\"/><w:b/><w:bCs/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 5,
+    "role" : "REFERENCE_TITLE",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[13]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:b/><w:bCs/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"428\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:b/><w:bCs/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 5,
+    "role" : "REFERENCE",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[14]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"420\" w:firstLineChars=\"200\" w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 5,
+    "role" : "IMAGE",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[6]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Times New Roman\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:noProof/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 5,
+    "role" : "FIGURE_CAPTION",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[7]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Arial\" w:cs=\"Times New Roman\" w:eastAsia=\"黑体\" w:hAnsi=\"Arial\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:szCs w:val=\"22\"/><w:sz w:val=\"20\"/></w:rPr>",
+    "styleChain" : [ "a", "aa" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:pStyle w:val=\"aa\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"center\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  }, {
+    "section" : 5,
+    "role" : "TABLE_CAPTION",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[7]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"Arial\" w:cs=\"Times New Roman\" w:eastAsia=\"黑体\" w:hAnsi=\"Arial\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:szCs w:val=\"22\"/><w:sz w:val=\"20\"/></w:rPr>",
+    "styleChain" : [ "a", "aa" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:pStyle w:val=\"aa\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:right=\"420\" w:rightChars=\"200\"/><w:jc w:val=\"center\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"Times New Roman\"/><w:sz w:val=\"21\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "usesSharedTemplateExample" : true
+  } ],
+  "derivations" : [ "模版没有独立表题样例：表题采用同模版图题的段落和文字格式，不采用程序默认格式。", "模版没有原生编号列表样例：列表沿用正文格式，编号位置取正文左缩进，文字位置取正文左缩进加首行缩进。", "按用户要求五部分分别另起一页；共享表格中的第四、五部分拆成独立表格，沿用完整正文页的边框与最小行高。", "封面按横线样例提取填写列位置和短字段最小线长，采用制表位及原生文字下划线替代浮动图形；课题名称使用填写列剩余宽度，避免文字与横线脱离。" ],
+  "coverFormats" : [ {
+    "source" : "/w:document[1]/w:body[1]/w:p[11]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"28\"/><w:szCs w:val=\"28\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:jc w:val=\"both\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\"/><w:ind w:left=\"1995\" w:leftChars=\"950\"/><w:rPr><w:rFonts w:hint=\"eastAsia\"/><w:sz w:val=\"28\"/><w:szCs w:val=\"28\"/></w:rPr></w:pPr>",
+    "field" : "课题名称",
+    "underlineDrawings" : 1,
+    "valueStartTwips" : 3716,
+    "templateUnderlineEndTwips" : 6656,
+    "generatedUnderline" : "native text underline with explicit tab stops"
+  }, {
+    "source" : "/w:document[1]/w:body[1]/w:p[12]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"28\"/><w:szCs w:val=\"28\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:jc w:val=\"both\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\"/><w:ind w:left=\"1995\" w:leftChars=\"950\"/><w:rPr><w:sz w:val=\"28\"/><w:szCs w:val=\"28\"/></w:rPr></w:pPr>",
+    "field" : "学号",
+    "underlineDrawings" : 1,
+    "valueStartTwips" : 3716,
+    "templateUnderlineEndTwips" : 6656,
+    "generatedUnderline" : "native text underline with explicit tab stops"
+  }, {
+    "source" : "/w:document[1]/w:body[1]/w:p[13]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"28\"/><w:szCs w:val=\"28\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\"/><w:ind w:left=\"1995\" w:leftChars=\"950\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:hAnsi=\"宋体\"/><w:sz w:val=\"28\"/><w:szCs w:val=\"28\"/></w:rPr></w:pPr>",
+    "field" : "姓名",
+    "underlineDrawings" : 2,
+    "valueStartTwips" : 3723,
+    "templateUnderlineEndTwips" : 6663,
+    "generatedUnderline" : "native text underline with explicit tab stops"
+  }, {
+    "source" : "/w:document[1]/w:body[1]/w:p[14]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"28\"/><w:szCs w:val=\"28\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\"/><w:ind w:left=\"1995\" w:leftChars=\"950\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:hAnsi=\"宋体\"/><w:sz w:val=\"28\"/><w:szCs w:val=\"28\"/></w:rPr></w:pPr>",
+    "field" : "学院",
+    "underlineDrawings" : 1,
+    "valueStartTwips" : 3720,
+    "templateUnderlineEndTwips" : 6660,
+    "generatedUnderline" : "native text underline with explicit tab stops"
+  }, {
+    "source" : "/w:document[1]/w:body[1]/w:p[15]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"28\"/><w:szCs w:val=\"28\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\"/><w:ind w:left=\"1995\" w:leftChars=\"950\"/><w:jc w:val=\"left\"/><w:rPr><w:sz w:val=\"28\"/><w:szCs w:val=\"28\"/></w:rPr></w:pPr>",
+    "field" : "专业",
+    "underlineDrawings" : 1,
+    "valueStartTwips" : 3720,
+    "templateUnderlineEndTwips" : 6660,
+    "generatedUnderline" : "native text underline with explicit tab stops"
+  }, {
+    "source" : "/w:document[1]/w:body[1]/w:p[16]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"28\"/><w:szCs w:val=\"28\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\"/><w:ind w:left=\"1995\" w:leftChars=\"950\"/><w:jc w:val=\"left\"/><w:rPr><w:rFonts w:hint=\"eastAsia\"/><w:sz w:val=\"28\"/><w:szCs w:val=\"28\"/></w:rPr></w:pPr>",
+    "field" : "班级",
+    "underlineDrawings" : 1,
+    "valueStartTwips" : 3720,
+    "templateUnderlineEndTwips" : 6660,
+    "generatedUnderline" : "native text underline with explicit tab stops"
+  }, {
+    "source" : "/w:document[1]/w:body[1]/w:p[17]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"28\"/><w:szCs w:val=\"28\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:tabs><w:tab w:pos=\"3450\" w:val=\"left\"/></w:tabs><w:spacing w:before=\"156\" w:beforeLines=\"50\"/><w:ind w:left=\"1995\" w:leftChars=\"950\"/><w:jc w:val=\"left\"/><w:rPr><w:szCs w:val=\"21\"/></w:rPr></w:pPr>",
+    "field" : "指导老师",
+    "underlineDrawings" : 1,
+    "valueStartTwips" : 3715,
+    "templateUnderlineEndTwips" : 6670,
+    "generatedUnderline" : "native text underline with explicit tab stops"
+  } ],
+  "mainHeadingFormats" : [ {
+    "source" : "/w:document[1]/w:body[1]/w:tbl[2]/w:tr[1]/w:tc[1]/w:p[1]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:b/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:jc w:val=\"both\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\"/><w:ind w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:cs=\"宋体\"/><w:b/><w:color w:val=\"FF0000\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>"
+  }, {
+    "source" : "/w:document[1]/w:body[1]/w:tbl[3]/w:tr[1]/w:tc[1]/w:p[1]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:b/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:jc w:val=\"both\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\"/><w:ind w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:hAnsi=\"宋体\"/><w:b/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>"
+  }, {
+    "source" : "/w:document[1]/w:body[1]/w:tbl[4]/w:tr[1]/w:tc[1]/w:p[1]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:b/><w:spacing w:val=\"-10\"/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:jc w:val=\"both\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"288\" w:lineRule=\"auto\"/><w:ind w:firstLine=\"612\" w:firstLineChars=\"300\" w:right=\"420\" w:rightChars=\"200\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:hAnsi=\"宋体\"/><w:b/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>"
+  }, {
+    "source" : "/w:document[1]/w:body[1]/w:tbl[5]/w:tr[1]/w:tc[1]/w:p[1]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:b/><w:spacing w:val=\"-10\"/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:jc w:val=\"both\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"360\" w:lineRule=\"auto\"/><w:ind w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:hAnsi=\"宋体\"/><w:b/><w:spacing w:val=\"-10\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>"
+  }, {
+    "source" : "/w:document[1]/w:body[1]/w:tbl[5]/w:tr[2]/w:tc[1]/w:p[1]",
+    "runPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts w:ascii=\"宋体\" w:cs=\"Times New Roman\" w:eastAsia=\"宋体\" w:hAnsi=\"宋体\" w:hint=\"eastAsia\"/><w:lang w:bidi=\"ar-SA\" w:eastAsia=\"zh-CN\" w:val=\"en-US\"/><w:kern w:val=\"2\"/><w:sz w:val=\"21\"/><w:b/><w:spacing w:val=\"-10\"/><w:szCs w:val=\"21\"/></w:rPr>",
+    "styleChain" : [ "a" ],
+    "paragraphPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:pPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:widowControl w:val=\"0\"/><w:jc w:val=\"both\"/><w:spacing w:before=\"156\" w:beforeLines=\"50\" w:line=\"360\" w:lineRule=\"auto\"/><w:ind w:left=\"420\" w:leftChars=\"200\" w:right=\"420\" w:rightChars=\"200\"/><w:rPr><w:rFonts w:ascii=\"宋体\" w:hAnsi=\"宋体\"/><w:b/><w:spacing w:val=\"-10\"/><w:szCs w:val=\"21\"/></w:rPr></w:pPr>"
+  } ],
+  "formTableFormats" : {
+    "plans" : {
+      "source" : "/w:document[1]/w:body[1]/w:tbl[6]",
+      "tablePropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:tblPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:tblW w:type=\"dxa\" w:w=\"9639\"/><w:jc w:val=\"center\"/><w:tblBorders><w:top w:color=\"auto\" w:space=\"0\" w:sz=\"12\" w:val=\"single\"/><w:left w:color=\"auto\" w:space=\"0\" w:sz=\"12\" w:val=\"single\"/><w:bottom w:color=\"auto\" w:space=\"0\" w:sz=\"12\" w:val=\"single\"/><w:right w:color=\"auto\" w:space=\"0\" w:sz=\"12\" w:val=\"single\"/><w:insideH w:color=\"auto\" w:space=\"0\" w:sz=\"2\" w:val=\"single\"/><w:insideV w:color=\"auto\" w:space=\"0\" w:sz=\"2\" w:val=\"single\"/></w:tblBorders><w:tblLayout w:type=\"fixed\"/><w:tblLook w:firstColumn=\"1\" w:firstRow=\"1\" w:lastColumn=\"0\" w:lastRow=\"0\" w:noHBand=\"0\" w:noVBand=\"1\" w:val=\"04A0\"/></w:tblPr>",
+      "gridXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:tblGrid xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:gridCol w:w=\"3176\"/><w:gridCol w:w=\"3284\"/><w:gridCol w:w=\"3179\"/></w:tblGrid>",
+      "rowPropertiesXml" : [ "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:trPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:trHeight w:val=\"454\"/><w:jc w:val=\"center\"/></w:trPr>", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:trPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:trHeight w:val=\"397\"/><w:jc w:val=\"center\"/></w:trPr>", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:trPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:trHeight w:val=\"397\"/><w:jc w:val=\"center\"/></w:trPr>" ]
+    },
+    "courses" : {
+      "source" : "/w:document[1]/w:body[1]/w:tbl[1]",
+      "tablePropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:tblPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:tblW w:type=\"dxa\" w:w=\"7281\"/><w:jc w:val=\"center\"/><w:tblBorders><w:left w:color=\"auto\" w:space=\"0\" w:sz=\"8\" w:val=\"single\"/><w:bottom w:color=\"auto\" w:space=\"0\" w:sz=\"8\" w:val=\"single\"/><w:right w:color=\"auto\" w:space=\"0\" w:sz=\"8\" w:val=\"single\"/><w:insideH w:color=\"auto\" w:space=\"0\" w:sz=\"4\" w:val=\"single\"/><w:insideV w:color=\"auto\" w:space=\"0\" w:sz=\"4\" w:val=\"single\"/></w:tblBorders><w:tblLayout w:type=\"fixed\"/><w:tblCellMar><w:left w:type=\"dxa\" w:w=\"10\"/><w:right w:type=\"dxa\" w:w=\"10\"/></w:tblCellMar><w:tblLook w:firstColumn=\"1\" w:firstRow=\"1\" w:lastColumn=\"0\" w:lastRow=\"0\" w:noHBand=\"0\" w:noVBand=\"1\" w:val=\"04A0\"/></w:tblPr>",
+      "gridXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:tblGrid xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:gridCol w:w=\"3414\"/><w:gridCol w:w=\"1460\"/><w:gridCol w:w=\"2407\"/></w:tblGrid>",
+      "rowPropertiesXml" : [ "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:trPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:trHeight w:val=\"427\"/><w:jc w:val=\"center\"/></w:trPr>", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:trPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:trHeight w:val=\"427\"/><w:jc w:val=\"center\"/></w:trPr>", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:trPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:trHeight w:val=\"427\"/><w:jc w:val=\"center\"/></w:trPr>" ]
+    }
+  },
+  "fullPageRowPropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:trPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:trHeight w:val=\"13219\"/><w:jc w:val=\"center\"/></w:trPr>",
+  "tableFormats" : [ {
+    "gridXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:tblGrid xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:gridCol w:w=\"1876\"/><w:gridCol w:w=\"7020\"/></w:tblGrid>",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[4]/w:tr[1]/w:tc[1]/w:tbl[1]",
+    "tablePropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:tblPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:tblW w:type=\"dxa\" w:w=\"8896\"/><w:jc w:val=\"center\"/><w:tblBorders><w:top w:color=\"666666\" w:space=\"0\" w:sz=\"4\" w:val=\"single\"/><w:left w:color=\"666666\" w:space=\"0\" w:sz=\"4\" w:val=\"single\"/><w:bottom w:color=\"666666\" w:space=\"0\" w:sz=\"4\" w:val=\"single\"/><w:right w:color=\"666666\" w:space=\"0\" w:sz=\"4\" w:val=\"single\"/><w:insideH w:color=\"666666\" w:space=\"0\" w:sz=\"4\" w:val=\"single\"/><w:insideV w:color=\"666666\" w:space=\"0\" w:sz=\"4\" w:val=\"single\"/></w:tblBorders><w:tblLayout w:type=\"fixed\"/><w:tblCellMar><w:top w:type=\"dxa\" w:w=\"75\"/><w:left w:type=\"dxa\" w:w=\"75\"/><w:bottom w:type=\"dxa\" w:w=\"75\"/><w:right w:type=\"dxa\" w:w=\"75\"/></w:tblCellMar><w:tblLook w:firstColumn=\"1\" w:firstRow=\"1\" w:lastColumn=\"0\" w:lastRow=\"0\" w:noHBand=\"0\" w:noVBand=\"1\" w:val=\"04A0\"/></w:tblPr>"
+  }, {
+    "gridXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:tblGrid xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:gridCol w:w=\"1000\"/><w:gridCol w:w=\"2300\"/><w:gridCol w:w=\"5420\"/></w:tblGrid>",
+    "source" : "/w:document[1]/w:body[1]/w:tbl[4]/w:tr[1]/w:tc[1]/w:tbl[2]",
+    "tablePropertiesXml" : "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><w:tblPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:tblW w:type=\"dxa\" w:w=\"8720\"/><w:jc w:val=\"center\"/><w:tblBorders><w:top w:color=\"666666\" w:space=\"0\" w:sz=\"4\" w:val=\"single\"/><w:left w:color=\"666666\" w:space=\"0\" w:sz=\"4\" w:val=\"single\"/><w:bottom w:color=\"666666\" w:space=\"0\" w:sz=\"4\" w:val=\"single\"/><w:right w:color=\"666666\" w:space=\"0\" w:sz=\"4\" w:val=\"single\"/><w:insideH w:color=\"666666\" w:space=\"0\" w:sz=\"4\" w:val=\"single\"/><w:insideV w:color=\"666666\" w:space=\"0\" w:sz=\"4\" w:val=\"single\"/></w:tblBorders><w:tblLayout w:type=\"fixed\"/><w:tblCellMar><w:top w:type=\"dxa\" w:w=\"75\"/><w:left w:type=\"dxa\" w:w=\"75\"/><w:bottom w:type=\"dxa\" w:w=\"75\"/><w:right w:type=\"dxa\" w:w=\"75\"/></w:tblCellMar><w:tblLook w:firstColumn=\"1\" w:firstRow=\"1\" w:lastColumn=\"0\" w:lastRow=\"0\" w:noHBand=\"0\" w:noVBand=\"1\" w:val=\"04A0\"/></w:tblPr>"
+  } ]
+}

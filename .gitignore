@@ -1,0 +1,16 @@
+.work/
+**/target/
+output/
+.DS_Store
+**/node_modules/
+**/dist/
+**/test-results/
+**/playwright-report/
+*.tsbuildinfo
+.env
+*.log
+
+# 根目录的本地文档
+/*.md
+!/README.md
+/*.docx

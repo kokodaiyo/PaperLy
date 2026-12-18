@@ -1,0 +1,12 @@
+.work
+output
+**/target
+.git
+examples/generated
+examples/generated-v2
+examples/generated-v3
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
+.env

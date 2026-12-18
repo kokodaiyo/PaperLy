@@ -1,0 +1,134 @@
+name: paperly
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PAPERLY_REDIS_PORT:-56379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PAPERLY_DB_NAME:-paperly}
+      POSTGRES_USER: ${PAPERLY_DB_USER:-paperly}
+      POSTGRES_PASSWORD: ${PAPERLY_DB_PASSWORD:-paperly_local}
+    ports:
+      - "127.0.0.1:${PAPERLY_DB_PORT:-55432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    stop_grace_period: 30s
+
+  minio:
+    profiles: ["storage"]
+    image: ${PAPERLY_MINIO_IMAGE:-paperly/minio:RELEASE.2025-04-22T22-12-26Z}
+    pull_policy: never
+    restart: unless-stopped
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: ${PAPERLY_MINIO_ACCESS_KEY:-paperly_local}
+      MINIO_ROOT_PASSWORD: ${PAPERLY_MINIO_SECRET_KEY:-paperly_local_secret}
+    ports:
+      - "127.0.0.1:59000:9000"
+      - "127.0.0.1:59001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      PAPERLY_SERVER_ADDRESS: 0.0.0.0
+      PAPERLY_DB_URL: jdbc:postgresql://postgres:5432/${PAPERLY_DB_NAME:-paperly}?connectTimeout=5&socketTimeout=10
+      PAPERLY_DB_USER: ${PAPERLY_DB_USER:-paperly}
+      PAPERLY_DB_PASSWORD: ${PAPERLY_DB_PASSWORD:-paperly_local}
+      PAPERLY_DB_POOL_SIZE: ${PAPERLY_DB_POOL_SIZE:-24}
+      PAPERLY_DB_CONNECTION_TIMEOUT_MS: ${PAPERLY_DB_CONNECTION_TIMEOUT_MS:-8000}
+      PAPERLY_STORAGE_MODE: ${PAPERLY_STORAGE_MODE:-local}
+      PAPERLY_STORAGE_DIRECTORY: /app/files
+      PAPERLY_MINIO_ENDPOINT: http://minio:9000
+      PAPERLY_MINIO_ACCESS_KEY: ${PAPERLY_MINIO_ACCESS_KEY:-paperly_local}
+      PAPERLY_MINIO_SECRET_KEY: ${PAPERLY_MINIO_SECRET_KEY:-paperly_local_secret}
+      PAPERLY_LOG_FILE: /app/logs/backend.log
+      PAPERLY_COOKIE_SECURE: ${PAPERLY_COOKIE_SECURE:-false}
+      PAPERLY_ACCOUNT_IMPORT_MAX_ROWS: ${PAPERLY_ACCOUNT_IMPORT_MAX_ROWS:-5000}
+      PAPERLY_ACCOUNT_IMPORT_MAX_FILE_SIZE: ${PAPERLY_ACCOUNT_IMPORT_MAX_FILE_SIZE:-10MB}
+      PAPERLY_ACCOUNT_IMPORT_PREVIEW_TTL_MINUTES: ${PAPERLY_ACCOUNT_IMPORT_PREVIEW_TTL_MINUTES:-30}
+      PAPERLY_REDIS_HOST: redis
+      PAPERLY_REDIS_PORT: 6379
+      PAPERLY_DEFENSE_LIMIT_PER_USER: ${PAPERLY_DEFENSE_LIMIT_PER_USER:-5}
+      PAPERLY_DEFENSE_LIMIT_TOTAL: ${PAPERLY_DEFENSE_LIMIT_TOTAL:-6000}
+      PAPERLY_DEFENSE_LIMIT_WINDOW_SECONDS: ${PAPERLY_DEFENSE_LIMIT_WINDOW_SECONDS:-10}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - backend_logs:/app/logs
+      - report_files:/app/files
+
+  worker:
+    profiles: ["app"]
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: worker
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      PAPERLY_DB_URL: jdbc:postgresql://postgres:5432/${PAPERLY_DB_NAME:-paperly}?connectTimeout=5&socketTimeout=10
+      PAPERLY_DB_USER: ${PAPERLY_DB_USER:-paperly}
+      PAPERLY_DB_PASSWORD: ${PAPERLY_DB_PASSWORD:-paperly_local}
+      PAPERLY_DB_POOL_SIZE: 10
+      PAPERLY_STORAGE_MODE: ${PAPERLY_STORAGE_MODE:-local}
+      PAPERLY_STORAGE_DIRECTORY: /app/files
+      PAPERLY_MINIO_ENDPOINT: http://minio:9000
+      PAPERLY_MINIO_ACCESS_KEY: ${PAPERLY_MINIO_ACCESS_KEY:-paperly_local}
+      PAPERLY_MINIO_SECRET_KEY: ${PAPERLY_MINIO_SECRET_KEY:-paperly_local_secret}
+      PAPERLY_LOG_FILE: /app/logs/worker.log
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - worker_logs:/app/logs
+      - report_files:/app/files
+
+  frontend:
+    profiles: ["app"]
+    build:
+      context: frontend
+    environment:
+      PAPERLY_NGINX_BOOKING_RATE: ${PAPERLY_NGINX_BOOKING_RATE:-500}
+      PAPERLY_NGINX_BOOKING_BURST: ${PAPERLY_NGINX_BOOKING_BURST:-2499}
+      PAPERLY_NGINX_BOOKING_DELAY_AFTER: ${PAPERLY_NGINX_BOOKING_DELAY_AFTER:-199}
+    ports:
+      - "127.0.0.1:${PAPERLY_WEB_PORT:-5173}:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  backend_logs:
+  worker_logs:
+  minio_data:
+  report_files:

@@ -1,0 +1,56 @@
+{
+  "draftRevision": "demo-revision-1",
+  "basicInfo": {
+    "name": "测试学生",
+    "studentNumber": "2026000001",
+    "college": "计算机学院",
+    "major": "计算机科学与技术",
+    "className": "2026级一班",
+    "topic": "开题报告自动排版与版本管理系统",
+    "supervisor": "测试导师"
+  },
+  "reportDate": "2026-12-16",
+  "courses": [
+    {
+      "name": "工程伦理",
+      "credits": 1,
+      "grade": "优秀"
+    },
+    {
+      "name": "矩阵理论",
+      "credits": 3,
+      "grade": "58"
+    },
+    {
+      "name": "矩阵理论",
+      "credits": 3,
+      "grade": "85"
+    },
+    {
+      "name": "研究生英语",
+      "credits": 2.5,
+      "grade": "合格"
+    }
+  ],
+  "plans": [
+    {
+      "startDate": "2026-12-16",
+      "endDate": "2027-01-15",
+      "work": "需求分析、模板验证和文档生成模块开发",
+      "outcome": "可运行的 Word/PDF 生成模块"
+    },
+    {
+      "startDate": "2027-01-16",
+      "endDate": "2027-03-01",
+      "work": "完成报告提交、导师审核与历史版本管理",
+      "outcome": "学生与导师可完成审核流程"
+    }
+  ],
+  "sections": {
+    "rationale": "sections/rationale.docx",
+    "objectives": "sections/objectives.docx",
+    "design": "sections/design.docx",
+    "features": "sections/features.docx",
+    "conditions": "sections/conditions.docx"
+  }
+}

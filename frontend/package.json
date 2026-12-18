@@ -1,0 +1,27 @@
+{
+  "name": "paperly-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vue-tsc -b && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "vitest run",
+    "test:e2e": "python3 ../scripts/create-account-import-samples.py && python3 ../scripts/create-report-import-samples.py && PLAYWRIGHT_BROWSERS_PATH=../.work/playwright playwright test",
+    "test:e2e:install": "PLAYWRIGHT_BROWSERS_PATH=../.work/playwright playwright install chromium"
+  },
+  "dependencies": { "vue": "^3.5.26" },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@types/node": "^22.19.3",
+    "@vitejs/plugin-vue": "^6.0.2",
+    "@vue/test-utils": "^2.4.6",
+    "jsdom": "^27.3.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0",
+    "vitest": "^4.0.15",
+    "vue-tsc": "^3.1.8"
+  }
+}
