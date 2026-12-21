@@ -21,11 +21,15 @@ public class TemplateService implements ApplicationRunner {
     private final ReportFiles files;
     private final CurrentUser current;
     private final Path initial;
+    private final boolean summaryWorker;
     public TemplateService(JdbcTemplate jdbc, ReportFiles files, CurrentUser current,
-                           @Value("${paperly.report.initial-template:word模版.docx}") String initial) {
+                           @Value("${paperly.report.initial-template:word模版.docx}") String initial,
+                           @Value("${paperly.summary.worker-enabled:false}") boolean summaryWorker) {
         this.jdbc = jdbc; this.files = files; this.current = current; this.initial = Path.of(initial);
+        this.summaryWorker = summaryWorker;
     }
     @Override @Transactional public void run(ApplicationArguments args) {
+        if (summaryWorker) return;
         // Serialize bootstrap across API/worker processes; restarting never replaces an administrator upload.
         jdbc.execute("SELECT pg_advisory_xact_lock(70362911)");
         if (jdbc.queryForObject("SELECT COUNT(*) FROM report_template", Integer.class) > 0) return;

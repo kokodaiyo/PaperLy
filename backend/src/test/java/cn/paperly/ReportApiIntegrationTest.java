@@ -43,7 +43,9 @@ class ReportApiIntegrationTest {
     }
 
     @Test void migrationsAndHealth() throws Exception {
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success AND version IS NOT NULL", Integer.class)).isEqualTo(9);
+        assertThat(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM flyway_schema_history WHERE success AND version = '10')
+                """, Boolean.class)).isTrue();
         perform(get("/api/v1/health")).andExpect(status().isOk()).andExpect(jsonPath("$.database").value("UP"));
         perform(get("/api/v1/me")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.studentNumber").value("2026000001"));

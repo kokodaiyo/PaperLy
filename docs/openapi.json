@@ -4788,6 +4788,158 @@
         }
       }
     },
+    "/api/v1/defense-teacher/rounds/{roundId}/report-summary": {
+      "get": {
+        "operationId": "getDefenseReportSummary",
+        "summary": "读取本轮锁定报告的 AI 简介",
+        "description": "仅本轮锁定名单中的评委可访问。未启用、未请求和生成中也返回可识别的状态。",
+        "x-roles": [
+          "TEACHER"
+        ],
+        "parameters": [
+          {
+            "name": "roundId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已返回摘要状态或复用已有结果",
+            "headers": {
+              "X-Trace-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefenseReportSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      },
+      "post": {
+        "operationId": "requestDefenseReportSummary",
+        "summary": "生成或重试本轮报告简介",
+        "description": "请求体为空。报告、提示词和模型版本相同的请求共享任务和结果。",
+        "x-roles": [
+          "TEACHER"
+        ],
+        "parameters": [
+          {
+            "name": "roundId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已返回摘要状态或复用已有结果",
+            "headers": {
+              "X-Trace-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefenseReportSummary"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "摘要已入队或正在生成",
+            "headers": {
+              "X-Trace-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefenseReportSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
     "/api/v1/defense-teacher/rounds/{roundId}/my-score": {
       "put": {
         "operationId": "saveDefenseScoreDraft",
@@ -8125,6 +8277,121 @@
           "score"
         ],
         "additionalProperties": false
+      },
+      "DefenseReportPassage": {
+        "type": "object",
+        "required": [
+          "paragraphId",
+          "section",
+          "text"
+        ],
+        "properties": {
+          "paragraphId": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "DefenseReportSummary": {
+        "type": "object",
+        "required": [
+          "status",
+          "items",
+          "excerpts",
+          "errorCode"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "DISABLED",
+              "NOT_REQUESTED",
+              "QUEUED",
+              "RUNNING",
+              "SUCCEEDED",
+              "FAILED"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "description": "返回已通过自动核验的简介句子，等待或失败时可能为空。",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "text",
+                "sections",
+                "evidence"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "enum": [
+                    "problem",
+                    "plannedFunctions",
+                    "completedFunctions",
+                    "technicalApproach",
+                    "expectedOutcome"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                },
+                "sections": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DefenseReportPassage"
+                  }
+                }
+              }
+            }
+          },
+          "excerpts": {
+            "type": "array",
+            "description": "来自锁定报告的精选原文，简介仍在生成或简介生成失败时也可返回。",
+            "items": {
+              "type": "object",
+              "required": [
+                "category",
+                "passages"
+              ],
+              "properties": {
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "problem",
+                    "coreFunctions",
+                    "technicalApproach",
+                    "expectedOutcome"
+                  ]
+                },
+                "passages": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DefenseReportPassage"
+                  }
+                }
+              }
+            }
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       },
       "DefenseTeacherRound": {
         "type": "object",

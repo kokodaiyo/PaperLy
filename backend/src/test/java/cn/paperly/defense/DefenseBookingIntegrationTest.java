@@ -3,12 +3,14 @@ package cn.paperly.defense;
 import cn.paperly.PaperlyApplication;
 import cn.paperly.files.ReportFiles;
 import cn.paperly.identity.UserPrincipal;
+import com.sun.net.httpserver.HttpServer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -32,13 +34,16 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.net.InetSocketAddress;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,7 +52,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(classes = {PaperlyApplication.class, DefenseBookingIntegrationTest.TimeConfig.class},
-        properties = "paperly.defense.poll-ms=3600000")
+        properties = {"paperly.defense.poll-ms=3600000", "paperly.summary.enabled=true"})
 @AutoConfigureMockMvc
 @Testcontainers
 class DefenseBookingIntegrationTest {
@@ -253,6 +258,135 @@ class DefenseBookingIntegrationTest {
         worker.executeWithoutResult(tx -> lifecycle.advance(session));
         call(student, get("/api/v1/me/defense-rounds"), null)
                 .andExpect(jsonPath("$[0].state").value("AWAITING_RESULT"));
+    }
+
+    @Test
+    void summaryUsesLockedWordAndRetriesInAnIndependentWorker() throws Exception {
+        var student = approvedStudent();
+        var round = id(assign(student, session).andExpect(status().isCreated()));
+        advance(session, START);
+        UUID locked = jdbc.queryForObject("SELECT locked_report_version_id FROM defense_round WHERE id = ?",
+                UUID.class, round);
+        var word = files.save(Path.of(System.getProperty("paperly.report.initial-template")),
+                student.id(), "DOCX", "synthetic-school-template.docx");
+        jdbc.update("UPDATE report_version SET word_file_id = ? WHERE id = ?", word.id(), locked);
+        UUID newer = version(student, 2, true);
+        String path = "/api/v1/defense-teacher/rounds/" + round;
+        String summary = path + "/report-summary";
+        call(teacher, get(summary), null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("NOT_REQUESTED"));
+        call(student, post(summary), null).andExpect(status().isForbidden());
+        call(user("TEACHER"), get(summary), null).andExpect(status().isNotFound());
+        call(user("TEACHER"), post(summary), null).andExpect(status().isNotFound());
+        call(teacher, post(summary), null).andExpect(status().isAccepted());
+        call(teacher, post(summary), null).andExpect(status().isAccepted());
+        assertThat(jdbc.queryForList("SELECT report_version_id FROM defense_report_summary", UUID.class))
+                .containsExactly(locked).doesNotContain(newer);
+
+        HttpServer gateway = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        AtomicInteger modelCalls = new AtomicInteger();
+        AtomicReference<JsonNode> request = new AtomicReference<>();
+        gateway.createContext("/v1/chat/completions", exchange -> {
+            try (exchange) {
+                var payload = json.readTree(exchange.getRequestBody());
+                request.set(payload);
+                int callNumber = modelCalls.incrementAndGet();
+                JsonNode input = json.readTree(payload.path("messages").get(1).path("content").asText());
+                String content;
+                if (input.has("claims")) {
+                    var verdicts = new ArrayList<Map<String, String>>();
+                    for (JsonNode claim : input.path("claims")) {
+                        verdicts.add(Map.of("id", claim.path("id").asText(), "verdict", "SUPPORTED"));
+                    }
+                    content = json.writeValueAsString(Map.of("verdicts", verdicts));
+                } else if (input.has("evidence")) {
+                    if (callNumber == 2) {
+                        try { Thread.sleep(3200); } catch (InterruptedException error) { Thread.currentThread().interrupt(); }
+                    }
+                    var evidence = input.path("evidence");
+                    content = json.writeValueAsString(Map.of("claims", List.of(
+                            mockClaim("C1", "problem", "报告拟对现有研究场景中的需求和技术现状进行分析，以明确需要解决的研究问题。", evidence.get(0)),
+                            mockClaim("C2", "plannedFunctions", "拟搭建原型框架，围绕文档列出的关键问题设计解决方法并开展可行性验证。", evidence.get(1)),
+                            mockClaim("C3", "technicalApproach", "计划比较经验先验和强化学习反馈的对比设置，并分析不同实验组的结果。", evidence.get(2)),
+                            mockClaim("C4", "expectedOutcome", "预期按工作计划逐步开展验证并得到用于分析的实验结果。", evidence.get(3)))));
+                } else {
+                    var categories = Map.of("1", "problem", "2", "coreFunctions", "3", "technicalApproach", "6", "expectedOutcome");
+                    var groups = new ArrayList<Map<String, Object>>();
+                    var used = new java.util.HashSet<String>();
+                    for (JsonNode paragraph : input.path("paragraphs")) {
+                        String section = paragraph.path("sectionId").asText();
+                        if (categories.containsKey(section) && used.add(section)) {
+                            assertThat(paragraph.path("text").asText()).isNotBlank();
+                            groups.add(Map.of("category", categories.get(section), "anchorId", paragraph.path("id").asText(),
+                                    "contextIds", List.of(), "relevance", 3, "specificity", 2, "context", 2));
+                        }
+                    }
+                    content = json.writeValueAsString(Map.of("groups", groups));
+                }
+                byte[] response = json.writeValueAsBytes(Map.of(
+                        "id", "summary-integration", "model", "deepseek-v4.1-flash-1214",
+                        "choices", List.of(Map.of("index", 0, "finish_reason", "stop",
+                                "message", Map.of("role", "assistant", "content", content))),
+                        "usage", Map.of("prompt_tokens", 100, "completion_tokens", 50, "total_tokens", 150)));
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, response.length);
+                exchange.getResponseBody().write(response);
+            }
+        });
+        gateway.start();
+        try (var rabbit = new GenericContainer<>("rabbitmq:4.1-management-alpine").withExposedPorts(5672)
+                .withEnv("RABBITMQ_DEFAULT_USER", "summary_test").withEnv("RABBITMQ_DEFAULT_PASS", "summary_test")) {
+            rabbit.start();
+            try (var worker = new SpringApplicationBuilder(PaperlyApplication.class).run(
+                    "--spring.main.web-application-type=none", "--spring.profiles.active=local",
+                    "--spring.datasource.url=" + postgres.getJdbcUrl(),
+                    "--spring.datasource.username=" + postgres.getUsername(),
+                    "--spring.datasource.password=" + postgres.getPassword(),
+                    "--spring.rabbitmq.host=" + rabbit.getHost(), "--spring.rabbitmq.port=" + rabbit.getMappedPort(5672),
+                    "--spring.rabbitmq.username=summary_test", "--spring.rabbitmq.password=summary_test",
+                    "--paperly.summary.worker-enabled=true", "--paperly.summary.timeout-seconds=2",
+                    "--paperly.summary.base-url=http://127.0.0.1:" + gateway.getAddress().getPort() + "/v1",
+                    "--paperly.summary.api-key=mock-key", "--paperly.summary.dispatch-ms=100")) {
+                UUID pdf = jdbc.queryForObject("SELECT pdf_file_id FROM report_version WHERE id = ?", UUID.class, locked);
+                call(teacher, get("/api/v1/files/" + pdf), null).andExpect(status().isOk());
+                call(teacher, put(path + "/my-score"), Map.of("score", 70, "comment", "仍可评分")).andExpect(status().isOk());
+                var failed = awaitSummary(summary, "FAILED");
+                assertThat(failed.path("errorCode").asText()).isEqualTo("MODEL_TIMEOUT");
+                assertThat(failed.path("excerpts").size()).isEqualTo(4);
+                assertThat(failed.path("items").isEmpty()).isTrue();
+                call(teacher, post(summary), null).andExpect(status().isAccepted());
+                var result = awaitSummary(summary, "SUCCEEDED");
+                assertThat(result.path("items").size()).isEqualTo(4);
+                assertThat(result.path("excerpts").size()).isEqualTo(4);
+                assertThat(result.path("items").get(2).path("sections").get(0).asText()).isEqualTo("三、研究方案设计及可行性分析");
+                call(teacher, post(summary), null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+                assertThat(modelCalls.get()).isEqualTo(4);
+                assertThat(request.get().path("model").asText()).isEqualTo("deepseek-v4.1-flash-1214");
+                String payload = request.get().path("messages").get(1).path("content").asText();
+                assertThat(payload).contains("强化学习反馈").doesNotContain("2025111111", "有效沟通技巧", "小红");
+                assertThat(jdbc.queryForObject("SELECT sum(prompt_tokens) FROM defense_report_summary_attempt", Integer.class)).isEqualTo(300);
+                assertThat(jdbc.queryForObject("SELECT count(*) FROM defense_report_summary_use WHERE first_served_at IS NOT NULL",
+                        Integer.class)).isOne();
+            }
+        } finally {
+            gateway.stop(0);
+        }
+    }
+
+    private static Map<String, Object> mockClaim(String id, String key, String text, JsonNode excerpt) {
+        return Map.of("id", id, "key", key, "text", text,
+                "evidenceIds", List.of(excerpt.path("passages").get(0).path("paragraphId").asText()));
+    }
+
+    private JsonNode awaitSummary(String path, String status) throws Exception {
+        Instant deadline = Instant.now().plusSeconds(25);
+        JsonNode result;
+        do {
+            result = json.readTree(call(teacher, get(path), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+            if (status.equals(result.path("status").asText())) return result;
+            Thread.sleep(150);
+        } while (Instant.now().isBefore(deadline));
+        throw new AssertionError("Expected summary status " + status + ", last response: " + result);
     }
 
     @Test
