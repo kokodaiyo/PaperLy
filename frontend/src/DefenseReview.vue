@@ -4,6 +4,7 @@ import { ApiError, defenseApi, errorBody, type DefenseOutcome, type ErrorBody, t
 import { defenseOutcomes, defenseStatus, sessionTime } from './defensePresentation'
 import DefenseResult from './DefenseResult.vue'
 import ErrorNotice from './ErrorNotice.vue'
+import ReportSummary from './ReportSummary.vue'
 
 import { pdfPath, teacherRoundPath, teacherSessionPath } from './workspacePaths'
 
@@ -109,6 +110,7 @@ onMounted(() => run())
         <a v-if="data.round.state !== 'CANCELLED'" class="button secondary" :href="pdfPath(roundPath, data.pdfFileId)" target="_blank" rel="noopener">预览本轮报告</a>
         <DefenseResult v-if="data.round.result" :result="data.round.result" :parent-path="roundPath" />
       </section>
+      <ReportSummary v-if="data.round.state !== 'CANCELLED'" :key="roundId" :round-id="roundId" />
       <section class="card">
         <div class="card-heading">
           <h2>我的评分</h2><span class="badge">{{ defenseStatus(data.myScore?.state ?? 'PENDING') }}</span>

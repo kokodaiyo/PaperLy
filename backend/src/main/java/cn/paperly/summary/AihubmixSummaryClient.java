@@ -1,0 +1,129 @@
+package cn.paperly.summary;
+
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.openai.OpenAiChatModel;
+import org.springframework.ai.openai.OpenAiChatOptions;
+import org.springframework.ai.openai.api.OpenAiApi;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.retry.support.RetryTemplate;
+import org.springframework.web.client.DefaultResponseErrorHandler;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpTimeoutException;
+import java.time.Duration;
+import java.util.concurrent.TimeoutException;
+
+final class AihubmixSummaryClient implements SummaryPipeline.Model {
+    static final int DEFAULT_WRITE_MAX_TOKENS = 8192;
+    private static final int OTHER_STAGE_MAX_TOKENS = 4096;
+
+    record Response(String content, Integer promptTokens, Integer completionTokens, String finishReason,
+                    String responseId, Integer reasoningTokens, int maxTokens, int contentChars) {
+        Response(String content, Integer promptTokens, Integer completionTokens) {
+            this(content, promptTokens, completionTokens, null, null, null, 0, content == null ? 0 : content.length());
+        }
+
+        String outputFailure() {
+            boolean empty = content == null || content.isBlank();
+            if ("length".equalsIgnoreCase(finishReason)
+                    || (empty && (finishReason == null || finishReason.isBlank()) && maxTokens > 0
+                        && completionTokens != null && completionTokens >= maxTokens))
+                return "MODEL_OUTPUT_LIMIT";
+            if ("content_filter".equalsIgnoreCase(finishReason)) return "MODEL_RESPONSE_FILTERED";
+            return empty ? "MODEL_EMPTY_CONTENT" : null;
+        }
+    }
+    static final class Failure extends IOException {
+        private final String code;
+        Failure(String code) {
+            super(code);
+            this.code = code;
+        }
+        String code() { return code; }
+    }
+
+    private final ChatClient client;
+    private final int writeMaxTokens;
+
+    AihubmixSummaryClient(String baseUrl, String apiKey, Duration timeout) {
+        this(baseUrl, apiKey, timeout, DEFAULT_WRITE_MAX_TOKENS);
+    }
+
+    AihubmixSummaryClient(String baseUrl, String apiKey, Duration timeout, int writeMaxTokens) {
+        if (writeMaxTokens < 256 || writeMaxTokens > 32768)
+            throw new IllegalArgumentException("Summary write token budget must be 256-32768");
+        this.writeMaxTokens = writeMaxTokens;
+        if (apiKey.isBlank()) {
+            client = null;
+            return;
+        }
+        var uri = URI.create(baseUrl.replaceFirst("/+$", "") + "/chat/completions");
+        if (uri.getHost() == null || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null
+                || (!"https".equals(uri.getScheme()) && !isLoopback(uri)))
+            throw new IllegalArgumentException("The summary endpoint must use HTTPS or a local test endpoint");
+        // Spring AI handles requests and response mapping. The transport only configures network limits.
+        var transport = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
+                .followRedirects(HttpClient.Redirect.NEVER).build();
+        var requestFactory = new JdkClientHttpRequestFactory(transport);
+        requestFactory.setReadTimeout(timeout);
+        var api = OpenAiApi.builder().baseUrl(uri.getScheme() + "://" + uri.getRawAuthority())
+                .completionsPath(uri.getRawPath()).apiKey(apiKey)
+                .restClientBuilder(RestClient.builder().requestFactory(requestFactory))
+                .responseErrorHandler(new DefaultResponseErrorHandler()).build();
+        // The worker owns retries. A provider timeout must not silently repeat a paid request.
+        client = ChatClient.create(OpenAiChatModel.builder().openAiApi(api)
+                .retryTemplate(RetryTemplate.builder().maxAttempts(1).build()).build());
+    }
+
+    @Override
+    public Response call(String model, String instructions, String payload) throws IOException {
+        if (client == null) throw new Failure("MODEL_NOT_CONFIGURED");
+        int maxTokens = SummaryPrompt.WRITE.equals(instructions) ? writeMaxTokens : OTHER_STAGE_MAX_TOKENS;
+        try {
+            var result = client.prompt().system(instructions).user(payload)
+                    .options(OpenAiChatOptions.builder().model(model).maxTokens(maxTokens).build())
+                    .call().chatResponse();
+            if (result == null || result.getResult() == null || result.getResult().getOutput() == null)
+                throw new Failure("MODEL_INVALID_RESPONSE");
+            var usage = result.getMetadata().getUsage();
+            Integer reasoningTokens = null;
+            if (usage != null && usage.getNativeUsage() instanceof OpenAiApi.Usage nativeUsage
+                    && nativeUsage.completionTokenDetails() != null) {
+                reasoningTokens = validTokens(nativeUsage.completionTokenDetails().reasoningTokens());
+            }
+            var generation = result.getResult();
+            String content = generation.getOutput().getText();
+            return new Response(content, usage == null ? null : validTokens(usage.getPromptTokens()),
+                    usage == null ? null : validTokens(usage.getCompletionTokens()),
+                    generation.getMetadata().getFinishReason(), result.getMetadata().getId(),
+                    reasoningTokens, maxTokens, content == null ? 0 : content.length());
+        } catch (RestClientResponseException error) {
+            throw new Failure(switch (error.getStatusCode().value()) {
+                case 401, 403 -> "MODEL_ACCESS_DENIED";
+                case 429 -> "MODEL_RATE_LIMIT";
+                default -> "MODEL_UNAVAILABLE";
+            });
+        } catch (ResourceAccessException error) {
+            for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+                if (cause instanceof HttpTimeoutException || cause instanceof TimeoutException
+                        || cause instanceof java.net.SocketTimeoutException) throw new Failure("MODEL_TIMEOUT");
+            }
+            throw new Failure("MODEL_UNAVAILABLE");
+        } catch (RuntimeException error) {
+            // Provider exceptions can embed the model response. Only a stable code leaves this boundary.
+            throw new Failure("MODEL_INVALID_RESPONSE");
+        }
+    }
+
+    private static boolean isLoopback(URI uri) {
+        return "http".equals(uri.getScheme())
+                && ("127.0.0.1".equals(uri.getHost()) || "localhost".equals(uri.getHost()) || "[::1]".equals(uri.getHost()));
+    }
+
+    private static Integer validTokens(Integer value) { return value != null && value >= 0 ? value : null; }
+}

@@ -19,6 +19,7 @@
   <a href="#系统流程">系统流程</a> ·
   <a href="#技术栈">技术栈</a> ·
   <a href="#如何运行">如何运行</a> ·
+  <a href="#体验-ai-报告简介">体验 AI 报告简介</a> ·
   <a href="#目录结构">目录结构</a>
 </p>
 
@@ -34,6 +35,7 @@ PaperLy 管理高校毕业设计的全流程。学生准备报告、提交审核
 - **报告版本与导师审核** — 每次正式提交生成独立版本。学生可在导师给出结论前撤回，收到修改意见后可重新提交。历史文件、审核意见与状态均可追溯。
 - **答辩预约与场次管理** — 审核通过的学生可预约开放场次，管理员可代约、改排、延期和导出名单。每场最多 9 人，由 PostgreSQL 事务与唯一约束保护名额。
 - **答辩评审与结果发布** — 开场时锁定报告版本和评委名单，评委独立评分，组长统一发布结果。学生按结果完成开题、提交修改稿验收，或由管理员安排下一轮答辩。
+- **答辩报告 AI 简介（可选）** — 开场后由评委按需生成。系统先展示本轮锁定报告的原文摘录，再展示自动逐句核验的简介。每句附出处，生成失败时仍可看已有摘录、预览 PDF 和评分。
 
 ## 系统流程
 
@@ -59,6 +61,7 @@ flowchart TD
 | --- | --- | --- |
 | 前端 | Vue 3、TypeScript、Vite | 学生、老师与管理员工作台 |
 | 后端 | Java 17、Spring Boot 3.5.13、Spring Security、Spring JDBC | REST API、角色权限与业务事务 |
+| AI 简介（可选） | Spring AI、AIHubMix DeepSeek V4.1 Flash | 选取报告证据、生成简介并逐句核验 |
 | 数据与任务 | PostgreSQL 17、Flyway、RabbitMQ 4.1、Redis 7 | 持久化业务与文档任务状态、迁移、任务派发和预约限流 |
 | 文档处理 | docx4j、LibreOffice、Apache PDFBox、Apache POI | Word 排版、容器内 PDF 转换与校验、Excel 导入 |
 | 文件存储 | 本地私有目录、MinIO（可选） | 存放模板、上传材料和生成文件 |
@@ -66,14 +69,14 @@ flowchart TD
 
 ## 如何运行
 
-首次启动前，将学校的开题报告 Word 模板命名为 `word模版.docx`，放在项目根目录。系统启动时会自动导入这份本地模板。
+首次启动前，准备学校的开题报告 Word 模板，将它命名为 `word模版.docx` 并放在项目根目录。模板由部署者本地提供，系统首次启动时自动导入。
 
 ### 使用 Docker Compose
 
-安装 Docker 和 Docker Compose，启动 Docker 后在项目根目录执行。
+安装并启动 Docker Desktop，或启动装有 Compose 的 Docker Engine。首次运行时从 `.env.example` 创建本地 `.env`，已有配置会保留。
 
 ```bash
-cp .env.example .env
+test -f .env || cp .env.example .env
 docker compose --profile app up -d --build
 ```
 
@@ -109,6 +112,35 @@ docker compose -f compose.yaml -f compose.dev.yaml logs -f worker
 ```
 
 也可用 `./scripts/demo.sh` 在容器里生成一份示例报告，结果写入项目的 `output/`。如果首次构建镜像时 Ubuntu 软件源连接缓慢，可按 `.env.example` 设置 `PAPERLY_UBUNTU_APT_MIRROR`。学校部署时请用实际模板核对容器生成的 PDF，尤其是学校指定字体、分页和页码。 [本机开发说明](docs/项目骨架与本机开发.md)
+
+## 体验 AI 报告简介
+
+功能默认关闭。本机体验请使用合成样稿。开启后，点击生成会将提取出的报告正文发送给 AIHubMix。
+
+1. 在项目根目录的本地 `.env` 设置 `PAPERLY_SUMMARY_ENABLED=true` 和 `PAPERLY_AIHUBMIX_API_KEY=你的密钥`。保留已有配置与密钥。默认模型为 `deepseek-v4.1-flash-1214`。
+2. 在项目根目录启动。使用 Compose 时执行下面的命令，`summary` 配置会额外启动独立摘要进程。本机开发使用 `./scripts/dev.sh`，启用后也会启动摘要进程。
+
+   ```bash
+   docker compose --profile app --profile summary up -d --build
+   ```
+
+3. 打开 [http://127.0.0.1:5173](http://127.0.0.1:5173)。使用本轮评委账号进入「我的答辩场次 → 查看名单 → 进入评审」，点击「生成 AI 简介」。场次开场后，评审页才使用本轮锁定的报告生成摘要。
+
+### 首次运行时准备演示场次
+
+1. 用演示学生账号填写报告基本信息和工作计划，上传 [五份章节 Word 样稿](examples/sections)。可用下面的命令生成合成课程表，再上传 `.work/report-import-qa/valid.xlsx`。材料齐备后，在「生成与预览」生成 Word 和 PDF，提交指导审核。
+
+   ```bash
+   python3 scripts/create-report-import-samples.py
+   ```
+
+2. 用 `T-DEMO` 在「指导审核」中将报告审核通过。
+3. 用管理员账号创建答辩组，将 `T-DEMO` 设为组长，创建一场即将开场的答辩，并通过「安排学生」代约演示学生。管理员可以在开场前代约，自助预约使用 72 小时时间规则。
+4. 场次到达开始时间后，用 `T-DEMO` 刷新场次名单并进入评审。
+
+Compose 的摘要进程日志可用 `docker compose --profile summary logs -f summary-worker` 查看。本机开发的摘要日志位于 `.work/logs/summary.log`。使用两项 Compose 配置启动后，可用 `docker compose --profile app --profile summary down` 停止服务并保留数据。
+
+**当前验收状态。** 真实开发集 24/24 通过。独立测试集 36 份均生成简介，事实复核发现一条陈述自行具体化了原文未指明的对象，因此独立事实验收未通过。当前版本适合本地合成样稿体验。 [实现与评测说明](docs/答辩报告摘要.md)
 
 ## 目录结构
 

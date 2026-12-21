@@ -12,6 +12,8 @@ done
 
 # Compose 和本机 Java 使用相同配置。此文件由开发者从 .env.example 创建。
 if [[ -f .env ]]; then set -a; source .env; set +a; fi
+summary_api_key="${PAPERLY_AIHUBMIX_API_KEY:-}"
+unset PAPERLY_AIHUBMIX_API_KEY
 export PAPERLY_DB_URL="${PAPERLY_DB_URL:-jdbc:postgresql://localhost:${PAPERLY_DB_PORT:-55432}/${PAPERLY_DB_NAME:-paperly}?connectTimeout=5&socketTimeout=10}"
 export PAPERLY_API_TARGET="http://127.0.0.1:${PAPERLY_SERVER_PORT:-8080}"
 
@@ -32,9 +34,11 @@ npm --prefix frontend ci --cache "$PROJECT_ROOT/.work/npm-cache" --no-audit --no
 
 backend_pid=""
 frontend_pid=""
+summary_pid=""
 worker_started=false
 cleanup() {
   if [[ "$worker_started" == true ]]; then "${compose[@]}" stop worker >/dev/null || true; fi
+  if [[ -n "$summary_pid" ]]; then kill "$summary_pid" 2>/dev/null || true; fi
   if [[ -n "$frontend_pid" ]]; then kill "$frontend_pid" 2>/dev/null || true; fi
   if [[ -n "$backend_pid" ]]; then kill "$backend_pid" 2>/dev/null || true; fi
   echo '前端、后端和文档进程已停止。Docker 中间件和已保存数据保留。'
@@ -59,6 +63,13 @@ if [[ "$ready" != true ]]; then
 fi
 worker_started=true
 "${compose[@]}" up -d --build --wait worker
+if [[ "${PAPERLY_SUMMARY_ENABLED:-false}" == true ]]; then
+  SPRING_MAIN_WEB_APPLICATION_TYPE=none PAPERLY_SUMMARY_WORKER_ENABLED=true \
+    PAPERLY_AIHUBMIX_API_KEY="$summary_api_key" \
+    PAPERLY_RABBITMQ_PORT="${PAPERLY_RABBITMQ_PORT:-5672}" PAPERLY_LOG_FILE=.work/logs/summary.log \
+    java -jar backend/target/paperly-backend-0.1.0.jar > .work/logs/summary-console.log 2>&1 &
+  summary_pid=$!
+fi
 node frontend/node_modules/vite/bin/vite.js frontend --config frontend/vite.config.ts --host 127.0.0.1 &
 frontend_pid=$!
 echo '打开 http://127.0.0.1:5173 开始使用。按 Ctrl+C 停止前后端。'

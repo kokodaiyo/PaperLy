@@ -14,7 +14,7 @@ final class TemplateFormat {
     static final Pattern PAREN_HEADING = Pattern.compile("^[（(]\\d+[）)]\\s*.+");
     static final Pattern FIGURE_CAPTION = Pattern.compile("^图\\s*(?:\\d+|[:：])\\s*.*");
     static final Pattern TABLE_CAPTION = Pattern.compile("^表\\s*(?:\\d+|[:：])\\s*.*");
-    private static final String[] MAIN = {"一、立题依据", "二、研究内容和目标", "三、研究方案设计及可行性分析", "四、本研究课题可能的创新之处", "五、研究基础与工作条件"};
+    static final String[] MAIN = {"一、立题依据", "二、研究内容和目标", "三、研究方案设计及可行性分析", "四、本研究课题可能的创新之处", "五、研究基础与工作条件"};
     final List<Element> cells = new ArrayList<>();
     final Element courses, plans;
     final List<Element> tableSamples;

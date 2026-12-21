@@ -246,6 +246,16 @@ export interface TeacherDefenseRound {
   reviewers: { teacherId: string; teacherName: string; leader: boolean; state: string; score: DefenseScore | null }[]
   finalScorePreview: number | null; canPublish: boolean
 }
+export type ReportSummaryKey = 'problem' | 'plannedFunctions' | 'completedFunctions' | 'technicalApproach' | 'expectedOutcome'
+export interface ReportSummaryPassage { paragraphId: string; section: string; text: string }
+export type ReportSummaryCategory = 'problem' | 'coreFunctions' | 'technicalApproach' | 'expectedOutcome'
+export interface ReportSummary {
+  status: 'DISABLED' | 'NOT_REQUESTED' | 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED'
+  items: { key: ReportSummaryKey; text: string; sections: string[]; evidence: ReportSummaryPassage[] }[]
+  excerpts: { category: ReportSummaryCategory; passages: ReportSummaryPassage[] }[]
+  errorCode: string | null
+}
+
 export interface StudentDefenseProgress {
   status: string; assignment: StudentDefenseAssignment | null; rounds: DefenseRound[]
 }
@@ -275,6 +285,8 @@ export const defenseApi = {
   teacherSessions: () => request<DefenseSession[]>('/defense-teacher/sessions'),
   teacherSession: (id: string) => request<TeacherDefenseSession>(`/defense-teacher/sessions/${id}`),
   teacherRound: (id: string) => request<TeacherDefenseRound>(`${teacherRoundsPath}/${id}`),
+  reportSummary: (id: string) => request<ReportSummary>(`${teacherRoundsPath}/${id}/report-summary`),
+  generateReportSummary: (id: string) => request<ReportSummary>(`${teacherRoundsPath}/${id}/report-summary`, 'POST'),
   saveScore: (id: string, body: ScoreInput) => request<DefenseScore>(`${teacherRoundsPath}/${id}/my-score`, 'PUT', body),
   submitScore: (id: string, body: ScoreInput) => request<DefenseScore>(`${teacherRoundsPath}/${id}/my-score/submit`, 'POST', body),
   returnScore: (id: string, scoreId: string, reason: string) =>

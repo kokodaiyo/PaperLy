@@ -16,7 +16,7 @@ import static cn.paperly.defense.DefenseQueries.*;
 
 @Service
 class DefenseReviews {
-    private record Target(UUID studentId, String state, UUID publicationId, boolean leader) {}
+    private record Target(UUID studentId, String state, UUID publicationId, boolean leader, UUID reportVersionId) {}
 
     private final JdbcTemplate jdbc;
     private final DefenseQueries queries;
@@ -143,8 +143,8 @@ class DefenseReviews {
                 .stream().findFirst().orElseThrow(DefenseReviews::roundMissing);
         lockReport(student);
         var target = jdbc.query("""
-                SELECT state, current_publication_id FROM defense_round WHERE id = ? FOR UPDATE
-                """, (rs, row) -> new Target(student, rs.getString(1), id(rs, "current_publication_id"), false), round).get(0);
+                SELECT state, current_publication_id, locked_report_version_id FROM defense_round WHERE id = ? FOR UPDATE
+                """, (rs, row) -> new Target(student, rs.getString(1), id(rs, "current_publication_id"), false, id(rs, "locked_report_version_id")), round).get(0);
         if (!"PUBLISHED".equals(target.state())) {
             throw conflict("DEFENSE_CORRECTION_UNAVAILABLE", "只有当前已发布的答辩结果可以开启更正");
         }
@@ -232,13 +232,19 @@ class DefenseReviews {
                 rs.getString("comment"), rs.getString("return_reason"), time(rs, "submitted_at"));
     }
 
+    UUID summaryVersion(UUID teacher, UUID round) {
+        Target target = teacherTarget(teacher, round, false);
+        if ("CANCELLED".equals(target.state())) throw roundMissing();
+        return target.reportVersionId();
+    }
+
     private Target teacherTarget(UUID teacher, UUID round, boolean lock) {
         return jdbc.query("""
-                SELECT r.student_id, r.state, r.current_publication_id, t.leader
+                SELECT r.student_id, r.state, r.current_publication_id, t.leader, r.locked_report_version_id
                 FROM defense_round r JOIN defense_round_teacher t ON t.round_id = r.id
                 WHERE r.id = ? AND t.teacher_id = ?
                 """ + (lock ? " FOR UPDATE OF r" : ""), (rs, row) -> new Target(id(rs, "student_id"),
-                rs.getString("state"), id(rs, "current_publication_id"), rs.getBoolean("leader")), round, teacher)
+                rs.getString("state"), id(rs, "current_publication_id"), rs.getBoolean("leader"), id(rs, "locked_report_version_id")), round, teacher)
                 .stream().findFirst().orElseThrow(DefenseReviews::roundMissing);
     }
 

@@ -99,6 +99,8 @@ services:
       PAPERLY_DEFENSE_LIMIT_PER_USER: ${PAPERLY_DEFENSE_LIMIT_PER_USER:-5}
       PAPERLY_DEFENSE_LIMIT_TOTAL: ${PAPERLY_DEFENSE_LIMIT_TOTAL:-6000}
       PAPERLY_DEFENSE_LIMIT_WINDOW_SECONDS: ${PAPERLY_DEFENSE_LIMIT_WINDOW_SECONDS:-10}
+      PAPERLY_SUMMARY_ENABLED: ${PAPERLY_SUMMARY_ENABLED:-false}
+      PAPERLY_SUMMARY_MODEL: ${PAPERLY_SUMMARY_MODEL:-deepseek-v4.1-flash-1214}
     depends_on:
       postgres:
         condition: service_healthy
@@ -147,6 +149,46 @@ services:
       - worker_logs:/app/logs
       - report_files:/app/files
 
+  summary-worker:
+    profiles: ["summary"]
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_MAIN_WEB_APPLICATION_TYPE: none
+      PAPERLY_SUMMARY_WORKER_ENABLED: "true"
+      PAPERLY_SUMMARY_BASE_URL: ${PAPERLY_SUMMARY_BASE_URL:-https://aihubmix.com/v1}
+      PAPERLY_AIHUBMIX_API_KEY: ${PAPERLY_AIHUBMIX_API_KEY:-}
+      PAPERLY_SUMMARY_TIMEOUT_SECONDS: ${PAPERLY_SUMMARY_TIMEOUT_SECONDS:-35}
+      PAPERLY_SUMMARY_WRITE_MAX_TOKENS: ${PAPERLY_SUMMARY_WRITE_MAX_TOKENS:-8192}
+      PAPERLY_SUMMARY_CONCURRENCY: ${PAPERLY_SUMMARY_CONCURRENCY:-2}
+      PAPERLY_RABBITMQ_HOST: rabbitmq
+      PAPERLY_RABBITMQ_PORT: 5672
+      PAPERLY_RABBITMQ_USER: ${PAPERLY_RABBITMQ_USER:-paperly}
+      PAPERLY_RABBITMQ_PASSWORD: ${PAPERLY_RABBITMQ_PASSWORD:-paperly_local}
+      PAPERLY_DB_URL: jdbc:postgresql://postgres:5432/${PAPERLY_DB_NAME:-paperly}?connectTimeout=5&socketTimeout=10
+      PAPERLY_DB_USER: ${PAPERLY_DB_USER:-paperly}
+      PAPERLY_DB_PASSWORD: ${PAPERLY_DB_PASSWORD:-paperly_local}
+      PAPERLY_DB_POOL_SIZE: 4
+      PAPERLY_STORAGE_MODE: ${PAPERLY_STORAGE_MODE:-local}
+      PAPERLY_STORAGE_DIRECTORY: /app/files
+      PAPERLY_MINIO_ENDPOINT: http://minio:9000
+      PAPERLY_MINIO_BUCKET: ${PAPERLY_MINIO_BUCKET:-paperly}
+      PAPERLY_MINIO_ACCESS_KEY: ${PAPERLY_MINIO_ACCESS_KEY:-paperly_local}
+      PAPERLY_MINIO_SECRET_KEY: ${PAPERLY_MINIO_SECRET_KEY:-paperly_local_secret}
+      PAPERLY_LOG_FILE: /app/logs/summary.log
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    volumes:
+      - summary_logs:/app/logs
+      - report_files:/app/files:ro
+
   frontend:
     profiles: ["app"]
     build:
@@ -165,5 +207,6 @@ volumes:
   postgres_data:
   backend_logs:
   worker_logs:
+  summary_logs:
   minio_data:
   report_files:
