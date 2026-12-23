@@ -60,15 +60,17 @@ async function csrf() {
   return csrfPromise
 }
 
-async function request<T>(path: string, method = 'GET', body?: unknown, retryCsrf = true, timeoutMs = 15_000): Promise<T> {
-  const headers = new Headers()
+async function request<T>(path: string, method = 'GET', body?: unknown, options: {
+  headers?: HeadersInit; retryCsrf?: boolean; timeoutMs?: number
+} = {}): Promise<T> {
+  const headers = new Headers(options.headers)
   if (body !== undefined && !(body instanceof FormData)) headers.set('Content-Type', 'application/json')
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
     const token = await csrf()
     headers.set(token.headerName, token.token)
   }
   const controller = new AbortController()
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs)
+  const timer = window.setTimeout(() => controller.abort(), options.timeoutMs ?? 15_000)
   try {
     const response = await fetch(`/api/v1${path}`, {
       method, headers, credentials: 'same-origin',
@@ -76,9 +78,9 @@ async function request<T>(path: string, method = 'GET', body?: unknown, retryCsr
     })
     const data = response.status === 204 ? null : await response.json().catch(() => null)
     if (!response.ok) {
-      if (response.status === 403 && data?.code === 'CSRF_INVALID' && retryCsrf) {
+      if (response.status === 403 && data?.code === 'CSRF_INVALID' && options.retryCsrf !== false) {
         clearCsrf()
-        return request<T>(path, method, body, false, timeoutMs)
+        return request<T>(path, method, body, { ...options, retryCsrf: false })
       }
       if (response.status === 401 && path !== '/auth/login') {
         clearCsrf()
@@ -117,9 +119,9 @@ export const api = {
   createUser: (body: CreateUser) => request<User>('/admin/users', 'POST', body),
   previewUserImport: (file: File) => {
     const form = new FormData(); form.set('file', file)
-    return request<ImportPreview>('/admin/users/import/preview', 'POST', form, true, 60_000)
+    return request<ImportPreview>('/admin/users/import/preview', 'POST', form, { timeoutMs: 60_000 })
   },
-  confirmUserImport: (previewId: string) => request<ImportReceipt>('/admin/users/import/confirm', 'POST', { previewId }, true, 600_000),
+  confirmUserImport: (previewId: string) => request<ImportReceipt>('/admin/users/import/confirm', 'POST', { previewId }, { timeoutMs: 600_000 }),
   assignAdvisor: (studentId: string, advisorId: string) => request<User>(`/admin/students/${studentId}/advisor`, 'PUT', { advisorId }),
   setEnabled: (id: string, enabled: boolean) => request<User>(`/admin/users/${id}/status`, 'PATCH', { enabled }),
   resetPassword: (id: string) => request<void>(`/admin/users/${id}/password-reset`, 'POST'),
@@ -151,11 +153,11 @@ export interface ReportOverview { status: string; revision: number; completion: 
 export const fileUrl = (id: string, download = false) => `/api/v1/files/${encodeURIComponent(id)}${download ? '?download=true' : ''}`
 export const reportApi = {
   overview: () => request<ReportOverview>('/me/opening-report/overview'),
-  previewCourses: (file: File) => { const body = new FormData(); body.set('file', file); return request<CoursePreview>(`${draftPath}/courses/preview`, 'POST', body, true, 60_000) },
+  previewCourses: (file: File) => { const body = new FormData(); body.set('file', file); return request<CoursePreview>(`${draftPath}/courses/preview`, 'POST', body, { timeoutMs: 60_000 }) },
   confirmCourses: (previewId: string, expectedRevision: number) => request<Draft>(`${draftPath}/courses/confirm`, 'POST', { previewId, expectedRevision }),
   uploadSection: (section: string, file: File, expectedRevision: number) => {
     const body = new FormData(); body.set('file', file); body.set('expectedRevision', String(expectedRevision))
-    return request<Draft>(`${draftPath}/sections/${section}`, 'PUT', body, true, 120_000)
+    return request<Draft>(`${draftPath}/sections/${section}`, 'PUT', body, { timeoutMs: 120_000 })
   },
   generate: (expectedRevision: number) => request<DocumentJob>(`${draftPath}/document-jobs`, 'POST', { expectedRevision }),
   job: (id: string) => request<DocumentJob>(`/document-jobs/${id}`),
@@ -164,7 +166,7 @@ export const reportApi = {
   submit: (jobId: string, expectedRevision: number) => request<ReportVersion>(`${draftPath}/submit`, 'POST', { jobId, expectedRevision }),
   withdraw: (id: string) => request<ReportVersion>(`/me/opening-report/versions/${id}/withdraw`, 'POST'),
   template: () => request<FileInfo>('/admin/report-template'),
-  uploadTemplate: (file: File) => { const body = new FormData(); body.set('file', file); return request<FileInfo>('/admin/report-template', 'PUT', body, true, 120_000) },
+  uploadTemplate: (file: File) => { const body = new FormData(); body.set('file', file); return request<FileInfo>('/admin/report-template', 'PUT', body, { timeoutMs: 120_000 }) },
 }
 
 export type ReviewDecision = 'APPROVED' | 'CHANGES_REQUESTED'
@@ -280,7 +282,9 @@ const defenseAssignmentsPath = '/admin/defense-assignments'
 export const defenseApi = {
   management: () => request<DefenseManagement>('/me/defense-management'),
   rounds: () => request<DefenseRound[]>('/me/defense-rounds'),
-  book: (sessionId: string) => request<StudentDefenseAssignment>('/me/defense-assignments', 'POST', { sessionId }),
+  book: (sessionId: string, requestKey: string) => request<StudentDefenseAssignment>(
+    '/me/defense-assignments', 'POST', { sessionId }, { headers: { 'Idempotency-Key': requestKey } },
+  ),
   cancel: (id: string) => request<void>(`/me/defense-assignments/${id}`, 'DELETE'),
   teacherSessions: () => request<DefenseSession[]>('/defense-teacher/sessions'),
   teacherSession: (id: string) => request<TeacherDefenseSession>(`/defense-teacher/sessions/${id}`),

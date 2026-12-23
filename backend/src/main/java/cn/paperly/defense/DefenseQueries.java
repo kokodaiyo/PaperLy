@@ -98,6 +98,11 @@ public class DefenseQueries {
                 .orElseThrow(() -> missing("DEFENSE_ASSIGNMENT_NOT_FOUND", "答辩安排不存在或无权访问"));
     }
 
+    Assignment bookingByKey(UUID studentId, String requestKey) {
+        return jdbc.query(ASSIGNMENT_SELECT + "WHERE a.student_id = ? AND a.booking_request_key = ?",
+                ASSIGNMENT_ROW, studentId, requestKey).stream().findFirst().orElse(null);
+    }
+
     private Assignment currentAssignment(UUID studentId) {
         return jdbc.query(ASSIGNMENT_SELECT + """
                 WHERE a.student_id = ? AND a.state IN ('ACTIVE', 'USED')
@@ -110,9 +115,20 @@ public class DefenseQueries {
         Instant now = clock.instant();
         var assignment = currentAssignment(studentId);
         String status = status(studentId);
-        List<Session> open = "ELIGIBLE".equals(status) ? jdbc.query(SESSION_SELECT + """
-                WHERE s.state = 'SCHEDULED' AND s.booking_opens_at <= ? AND s.booking_closes_at >= ?
-                  AND s.starts_at >= ?
+        List<Session> open = "ELIGIBLE".equals(status) ? jdbc.query("""
+                WITH open_sessions AS (
+                    SELECT * FROM defense_session
+                    WHERE state = 'SCHEDULED' AND booking_opens_at <= ? AND booking_closes_at >= ?
+                      AND starts_at >= ?
+                ), occupancy AS (
+                    SELECT a.session_id, count(*) AS assigned_count
+                    FROM defense_session_assignment a JOIN open_sessions s ON s.id = a.session_id
+                    WHERE a.state IN ('ACTIVE', 'USED')
+                    GROUP BY a.session_id
+                )
+                SELECT s.*, g.name AS group_name, coalesce(o.assigned_count, 0) AS assigned_count
+                FROM open_sessions s JOIN defense_group g ON g.id = s.group_id
+                LEFT JOIN occupancy o ON o.session_id = s.id
                 ORDER BY s.starts_at, g.name, s.id
                 """, SESSION_ROW, at(now), at(now), at(now.plus(NOTICE))) : List.of();
         return new Management(now, status, studentAssignment(assignment, now), open);

@@ -1,4 +1,8 @@
 \set ON_ERROR_STOP on
+\if :{?mixed}
+\else
+\set mixed false
+\endif
 BEGIN;
 
 CREATE TEMP TABLE load_students ON COMMIT DROP AS
@@ -14,6 +18,17 @@ FROM generate_series(1, 2201) AS n;
 INSERT INTO app_user(id, login_name, name, role, password_hash)
 SELECT t.student_id, 'LOAD-' || t.n, '压力测试学生 ' || t.n, 'STUDENT', demo.password_hash
 FROM load_students t CROSS JOIN app_user demo WHERE demo.login_name = '2026000001' AND demo.password_hash IS NOT NULL;
+
+\if :mixed
+INSERT INTO app_user(id, login_name, name, role, password_hash)
+SELECT md5('paperly-load-student-' || n)::uuid, 'LOAD-' || n, '压力测试学生 ' || n, 'STUDENT', demo.password_hash
+FROM generate_series(2202, 4201) AS n CROSS JOIN app_user demo
+WHERE demo.login_name = '2026000001' AND demo.password_hash IS NOT NULL;
+
+INSERT INTO student_profile(user_id, college, major, class_name)
+SELECT id, '测试学院', '测试专业', '测试班级' FROM app_user
+WHERE login_name LIKE 'LOAD-%' AND id NOT IN (SELECT student_id FROM load_students);
+\endif
 
 INSERT INTO student_profile(user_id, college, major, class_name, advisor_id)
 SELECT student_id, '测试学院', '测试专业', '测试班级', '00000000-0000-0000-0000-000000000002' FROM load_students;
@@ -67,3 +82,7 @@ COMMIT;
 
 SELECT n, md5('paperly-load-session-' || (CASE WHEN n <= 2000 THEN (n - 1) / 8 + 1 ELSE 251 END))::uuid
 FROM generate_series(1, 2201) AS n ORDER BY n;
+
+\if :mixed
+SELECT n, null FROM generate_series(2202, 4201) AS n ORDER BY n;
+\endif

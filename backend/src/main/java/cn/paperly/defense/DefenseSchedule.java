@@ -109,17 +109,28 @@ class DefenseSchedule {
     }
 
     @Transactional
-    public StudentAssignment book(UUID student, UUID sessionId) {
+    public StudentAssignment book(UUID student, UUID sessionId, String requestKey) {
         lockSessions(sessionId);
         lockReport(student);
-        var session = queries.session(sessionId);
         Instant now = clock.instant();
+        if (requestKey != null) {
+            var replay = queries.bookingByKey(student, requestKey);
+            if (replay != null) {
+                if (!replay.session().id().equals(sessionId)) {
+                    throw conflict("DEFENSE_BOOKING_KEY_REUSED", "此请求编号已用于其他场次，请重新选择场次预约");
+                }
+                return studentAssignment(replay, now);
+            }
+        }
+        var session = queries.session(sessionId);
         requireFuture(session, now);
         var existing = existingFirst(student);
         if (existing != null) {
-            var assignment = queries.assignment(existing);
-            if ("ACTIVE".equals(assignment.state()) && "STUDENT".equals(assignment.source())
-                    && assignment.session().id().equals(sessionId)) return studentAssignment(assignment, now);
+            if (requestKey == null) {
+                var assignment = queries.assignment(existing);
+                if ("ACTIVE".equals(assignment.state()) && "STUDENT".equals(assignment.source())
+                        && assignment.session().id().equals(sessionId)) return studentAssignment(assignment, now);
+            }
             throw conflict("DEFENSE_ALREADY_ASSIGNED", "你已有首次答辩安排");
         }
         if (now.isBefore(session.bookingOpensAt()) || now.isAfter(session.bookingClosesAt())) {
@@ -130,7 +141,7 @@ class DefenseSchedule {
         if ("AWAITING_REASSIGNMENT".equals(queries.status(student))) {
             throw conflict("DEFENSE_ADMIN_ASSIGNMENT", "原轮次已取消，请联系管理员重新安排");
         }
-        var assignment = insert(sessionId, student, 1, student, "STUDENT", null, null);
+        var assignment = insert(sessionId, student, 1, student, "STUDENT", null, null, requestKey);
         notifyStudent(assignment.id(), assignment, "答辩预约成功");
         return studentAssignment(assignment, now);
     }
@@ -172,7 +183,7 @@ class DefenseSchedule {
         else if (!"AWAITING_FOLLOWUP_ASSIGNMENT".equals(status)) {
             throw conflict("DEFENSE_FOLLOWUP_NOT_READY", "学生修改报告并通过指导审核后才能安排后续答辩");
         }
-        var assignment = insert(input.sessionId(), input.studentId(), nextRound, actor, "ADMIN", input.reason().strip(), null);
+        var assignment = insert(input.sessionId(), input.studentId(), nextRound, actor, "ADMIN", input.reason().strip(), null, null);
         notifyStudent(assignment.id(), assignment, "管理员已安排答辩");
         return assignment;
     }
@@ -333,16 +344,17 @@ class DefenseSchedule {
                 """, UUID.class, studentId).stream().findFirst().orElse(null);
     }
 
-    private Assignment insert(UUID session, UUID student, int round, UUID actor, String source, String reason, UUID replaces) {
+    private Assignment insert(UUID session, UUID student, int round, UUID actor, String source, String reason,
+                              UUID replaces, String requestKey) {
         UUID id = UUID.randomUUID();
         int inserted = jdbc.update("""
                 INSERT INTO defense_session_assignment(id, session_id, student_id, expected_round, seat_number,
-                                                       created_by, source, reason, replaces_id)
-                SELECT ?, ?, ?, ?, seat, ?, ?, ?, ? FROM generate_series(1, 9) seat
+                                                       created_by, source, reason, replaces_id, booking_request_key)
+                SELECT ?, ?, ?, ?, seat, ?, ?, ?, ?, ? FROM generate_series(1, 9) seat
                 WHERE NOT EXISTS (SELECT 1 FROM defense_session_assignment
                     WHERE session_id = ? AND seat_number = seat AND state IN ('ACTIVE', 'USED'))
                 ORDER BY seat LIMIT 1
-                """, id, session, student, round, actor, source, reason, replaces, session);
+                """, id, session, student, round, actor, source, reason, replaces, requestKey, session);
         if (inserted == 0) throw full();
         var assignment = queries.assignment(id);
         event(actor, id, "ASSIGNMENT_CREATED", reason, null, assignment);
@@ -351,7 +363,7 @@ class DefenseSchedule {
 
     private Assignment replace(UUID actor, Assignment before, UUID target, String reason) {
         cancel(before, actor, reason);
-        return insert(target, before.studentId(), before.roundNumber(), actor, "ADMIN", reason, before.id());
+        return insert(target, before.studentId(), before.roundNumber(), actor, "ADMIN", reason, before.id(), null);
     }
 
     private UUID cancel(Assignment before, UUID actor, String reason) {

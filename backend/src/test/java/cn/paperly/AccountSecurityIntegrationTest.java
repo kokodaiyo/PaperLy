@@ -1,43 +1,74 @@
 package cn.paperly;
 
+import cn.paperly.identity.AccountDtos.LoginRequest;
 import cn.paperly.identity.AccountInitializer;
+import cn.paperly.identity.AccountService;
+import cn.paperly.identity.UserPrincipal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "paperly.auth.login-concurrency=2")
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 @Testcontainers
+@ExtendWith(OutputCaptureExtension.class)
 class AccountSecurityIntegrationTest {
     @Container @ServiceConnection
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17-alpine");
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @Autowired JdbcTemplate jdbc;
-    @Autowired PasswordEncoder passwords;
+    @MockitoSpyBean PasswordEncoder passwords;
+    @MockitoSpyBean AccountService accounts;
     @Autowired AccountInitializer initializer;
+    @LocalServerPort int port;
 
     @BeforeEach void clear() {
         jdbc.update("DELETE FROM account_event");
@@ -76,6 +107,192 @@ class AccountSecurityIntegrationTest {
         failLogin("unknown", "123456");
         jdbc.update("UPDATE app_user SET enabled = false WHERE login_name = '2026000001'");
         failLogin("2026000001", "123456");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void credentialChangeDuringPasswordCheckRejectsThePendingLogin(boolean resetPassword) throws Exception {
+        Client admin = login("admin", "123");
+        JsonNode pupil = create(admin, "S901", "学生", "STUDENT");
+        String userPath = "/api/v1/admin/users/" + pupil.get("id").asText();
+        Client student = login("S901", "123456");
+        send(student, patch("/api/v1/me/password").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"oldPassword\":\"123456\",\"newPassword\":\"temporary-password\"}"))
+                .andExpect(status().isNoContent());
+
+        var checking = new CountDownLatch(1);
+        var resume = new CountDownLatch(1);
+        var connectionBound = new AtomicBoolean();
+        doAnswer(invocation -> {
+            connectionBound.set(TransactionSynchronizationManager.hasResource(jdbc.getDataSource()));
+            checking.countDown();
+            assertThat(resume.await(15, TimeUnit.SECONDS)).isTrue();
+            return invocation.callRealMethod();
+        }).when(passwords).matches(eq("temporary-password"), anyString());
+
+        Client anonymous = csrf(null);
+        var executor = Executors.newSingleThreadExecutor();
+        try {
+            var attempt = executor.submit(() -> send(anonymous, loginRequest("S901", "temporary-password")).andReturn());
+            assertThat(checking.await(10, TimeUnit.SECONDS)).isTrue();
+            assertThat(connectionBound).isFalse();
+            if (resetPassword) {
+                send(admin, post(userPath + "/password-reset")).andExpect(status().isNoContent());
+            } else {
+                for (boolean enabled : new boolean[]{false, true}) {
+                    send(admin, patch(userPath + "/status").contentType(MediaType.APPLICATION_JSON)
+                            .content(mapper.writeValueAsString(Map.of("enabled", enabled)))).andExpect(status().isOk());
+                }
+            }
+            resume.countDown();
+            var result = attempt.get(20, TimeUnit.SECONDS);
+            assertThat(result.getResponse().getStatus()).isEqualTo(401);
+            assertThat(json(result).get("code").asText()).isEqualTo("INVALID_CREDENTIALS");
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM account_event WHERE action = 'LOGIN' AND target_id = ?::uuid",
+                    Integer.class, pupil.get("id").asText())).isOne();
+            login("S901", resetPassword ? "123456" : "temporary-password");
+        } finally {
+            resume.countDown();
+            executor.shutdownNow();
+        }
+    }
+
+    @Test void accountDisabledAfterFinalConfirmationCannotUseTheNewSessionForDefense() throws Exception {
+        doAnswer(invocation -> {
+            var verified = (UserPrincipal) invocation.callRealMethod();
+            jdbc.update("UPDATE app_user SET enabled = false, auth_version = auth_version + 1 WHERE id = ?", verified.id());
+            return verified;
+        }).when(accounts).login(new LoginRequest("2026000001", "123456"));
+
+        var login = send(csrf(null), loginRequest("2026000001", "123456")).andExpect(status().isOk()).andReturn();
+        Cookie session = login.getResponse().getCookie("PAPERLY_SESSION");
+        assertThat(session).isNotNull();
+        mvc.perform(get("/api/v1/me/defense-management").cookie(session)).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("SESSION_EXPIRED"));
+    }
+
+    @Test void loginConcurrencyLimitReleasesItsSlotAndKeepsExistingSessionsUsable() throws Exception {
+        Client existing = login("T-DEMO", "123456");
+        Client first = csrf(null);
+        Client second = csrf(null);
+        Client third = csrf(null);
+        var checking = new CountDownLatch(2);
+        var resume = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            checking.countDown();
+            assertThat(resume.await(15, TimeUnit.SECONDS)).isTrue();
+            return invocation.callRealMethod();
+        }).when(passwords).matches(eq("123456"), anyString());
+
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var left = executor.submit(() -> send(first, loginRequest("2026000001", "123456")).andReturn());
+            var right = executor.submit(() -> send(second, loginRequest("2026000001", "123456")).andReturn());
+            assertThat(checking.await(10, TimeUnit.SECONDS)).isTrue();
+            send(third, loginRequest("2026000001", "123456")).andExpect(status().isTooManyRequests())
+                    .andExpect(header().string("Retry-After", "1")).andExpect(jsonPath("$.code").value("LOGIN_BUSY"));
+            send(existing, get("/api/v1/me")).andExpect(status().isOk());
+            resume.countDown();
+            assertThat(left.get(15, TimeUnit.SECONDS).getResponse().getStatus()).isEqualTo(200);
+            assertThat(right.get(15, TimeUnit.SECONDS).getResponse().getStatus()).isEqualTo(200);
+            send(third, loginRequest("2026000001", "123456")).andExpect(status().isOk());
+        } finally {
+            resume.countDown();
+            executor.shutdownNow();
+        }
+    }
+
+    @Test void failedSessionWriteReturns503WithoutDeliveringAnAuthenticatedCookie(CapturedOutput output) throws Exception {
+        Client anonymous = csrf(null);
+        jdbc.execute("""
+                CREATE FUNCTION reject_test_login_session() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    IF NEW.attribute_name = 'SPRING_SECURITY_CONTEXT' THEN
+                        RAISE EXCEPTION 'test session write failure' USING ERRCODE = '40001';
+                    END IF;
+                    RETURN NEW;
+                END $$
+                """);
+        try {
+            jdbc.execute("""
+                    CREATE TRIGGER reject_test_login_session BEFORE INSERT OR UPDATE ON spring_session_attributes
+                    FOR EACH ROW EXECUTE FUNCTION reject_test_login_session()
+                    """);
+            var result = send(anonymous, loginRequest("2026000001", "123456"))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.code").value("DATABASE_UNAVAILABLE"))
+                    .andExpect(header().doesNotExist("Set-Cookie")).andReturn();
+            var traceId = result.getResponse().getHeader("X-Trace-Id");
+            assertThat(traceLog(output, traceId)).contains("CREDENTIALS_CONFIRMED", "SESSION_SAVE_FAILED")
+                    .doesNotContain("SESSION_RESPONSE_PREPARED", "SESSION_USED");
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM account_event WHERE action = 'LOGIN' AND trace_id = ?",
+                    Integer.class, traceId)).isOne();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM spring_session WHERE principal_name = '2026000001'",
+                    Integer.class)).isZero();
+            send(anonymous, get("/api/v1/me")).andExpect(status().isUnauthorized());
+        } finally {
+            jdbc.execute("DROP TRIGGER IF EXISTS reject_test_login_session ON spring_session_attributes");
+            jdbc.execute("DROP FUNCTION reject_test_login_session()");
+        }
+        send(login("2026000001", "123456"), get("/api/v1/me")).andExpect(status().isOk());
+    }
+
+    @Test void lostLoginResponseLeavesNoUsableClientSessionUntilTheStudentRetries(CapturedOutput output) throws Exception {
+        Client anonymous = csrf(null);
+        var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).version(HttpClient.Version.HTTP_1_1).build();
+        String path = "/api/v1/auth/login";
+        var dropped = new AtomicReference<HttpResponse<Void>>();
+        var relay = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        relay.createContext(path, exchange -> {
+            try (exchange) {
+                var upstream = httpLogin(URI.create("http://127.0.0.1:" + port + path), anonymous,
+                        exchange.getRequestBody().readAllBytes());
+                dropped.set(client.send(upstream, HttpResponse.BodyHandlers.discarding()));
+                // Close the downstream exchange without copying any headers or body.
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        relay.start();
+        try {
+            byte[] body = mapper.writeValueAsBytes(new LoginRequest("2026000001", "123456"));
+            URI relayUrl = URI.create("http://127.0.0.1:" + relay.getAddress().getPort() + path);
+            assertThatThrownBy(() -> client.send(httpLogin(relayUrl, anonymous, body), HttpResponse.BodyHandlers.discarding()))
+                    .isInstanceOf(IOException.class);
+        } finally {
+            relay.stop(0);
+        }
+
+        var completed = dropped.get();
+        assertThat(completed).isNotNull();
+        assertThat(completed.statusCode()).isEqualTo(200);
+        assertThat(completed.headers().firstValue("Set-Cookie")).isPresent();
+        String lostTrace = completed.headers().firstValue("X-Trace-Id").orElseThrow();
+        assertThat(traceLog(output, lostTrace)).contains("CREDENTIALS_CONFIRMED", "SESSION_RESPONSE_PREPARED")
+                .doesNotContain("SESSION_USED", "SESSION_SAVE_FAILED");
+        send(anonymous, get("/api/v1/me")).andExpect(status().isUnauthorized());
+        send(anonymous, loginRequest("2026000001", "123456")).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
+
+        var retry = send(csrf(anonymous.cookie()), loginRequest("2026000001", "123456")).andExpect(status().isOk()).andReturn();
+        Cookie session = retry.getResponse().getCookie("PAPERLY_SESSION");
+        assertThat(session).isNotNull();
+        mvc.perform(get("/api/v1/me").cookie(session)).andExpect(status().isOk());
+        assertThat(traceLog(output, retry.getResponse().getHeader("X-Trace-Id")))
+                .contains("CREDENTIALS_CONFIRMED", "SESSION_RESPONSE_PREPARED", "SESSION_USED");
+        assertThat(traceLog(output, lostTrace)).doesNotContain("SESSION_USED");
+    }
+
+    private static HttpRequest httpLogin(URI uri, Client client, byte[] body) {
+        return HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10))
+                .header("Cookie", client.cookie().getName() + "=" + client.cookie().getValue())
+                .header("X-CSRF-TOKEN", client.token()).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body)).build();
+    }
+
+    private static String traceLog(CapturedOutput output, String traceId) {
+        assertThat(traceId).isNotBlank();
+        return String.join("\n", output.getAll().lines().filter(line -> line.contains(traceId)).toList());
     }
 
     @Test void adminCreatesAccountsWithDefaultPasswordAndValidatesProfile() throws Exception {
@@ -218,18 +435,19 @@ class AccountSecurityIntegrationTest {
     }
     private Client login(String name, String password) throws Exception {
         Client anonymous = csrf(null);
-        var result = send(anonymous, post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
-                .content(mapper.writeValueAsString(Map.of("loginName", name, "password", password))))
-                .andExpect(status().isOk()).andReturn();
+        var result = send(anonymous, loginRequest(name, password)).andExpect(status().isOk()).andReturn();
         Cookie cookie = result.getResponse().getCookie("PAPERLY_SESSION");
         assertThat(cookie).isNotNull();
         assertThat(cookie.getValue()).isNotEqualTo(anonymous.cookie().getValue());
         return csrf(cookie);
     }
     private void failLogin(String name, String password) throws Exception {
-        send(csrf(null), post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
-                .content(mapper.writeValueAsString(Map.of("loginName", name, "password", password))))
+        send(csrf(null), loginRequest(name, password))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+    }
+    private MockHttpServletRequestBuilder loginRequest(String name, String password) throws Exception {
+        return post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(Map.of("loginName", name, "password", password)));
     }
     private JsonNode create(Client admin, String login, String name, String role) throws Exception {
         return json(send(admin, post("/api/v1/admin/users").contentType(MediaType.APPLICATION_JSON)

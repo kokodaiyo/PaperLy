@@ -6,6 +6,7 @@ import DefenseHistory from './DefenseHistory.vue'
 import ErrorNotice from './ErrorNotice.vue'
 import { defenseStatus, sessionTime } from './defensePresentation'
 
+const props = defineProps<{ studentId: string }>()
 const model = ref<DefenseManagement | null>(null)
 const rounds = ref<DefenseRound[]>([])
 const busy = ref(false)
@@ -26,32 +27,51 @@ const eligibilityText: Record<string, string> = {
   AWAITING_FOLLOWUP_ASSIGNMENT: '修改版已通过审核，请等待管理员安排后续答辩。',
   AWAITING_REASSIGNMENT: '原轮次已取消，请联系管理员重新安排。',
 }
+function bookingStorageKey(sessionId: string) {
+  return `paperly:booking:${props.studentId}:${sessionId}`
+}
 async function load() {
   const [management, history] = await Promise.all([defenseApi.management(), defenseApi.rounds()])
   model.value = management
   rounds.value = history
+  if (management.assignment) window.sessionStorage.removeItem(bookingStorageKey(management.assignment.session.id))
 }
-async function run(action?: () => Promise<unknown>, message = '') {
+async function run(action?: () => Promise<string>) {
   if (busy.value) return
   busy.value = true
   error.value = null
   notice.value = ''
   try {
-    if (action) {
-      await action()
-      notice.value = message
-    }
+    if (action) notice.value = await action()
     await load()
   } catch (cause) {
     error.value = errorBody(cause)
-    if (action && cause instanceof ApiError && (cause.status === 409 || cause.status === 0)) {
+    if (action && cause instanceof ApiError && (cause.status === 409 || cause.status === 0 || cause.status >= 500)) {
       try { await load() } catch { /* Keep the original operation error visible. */ }
     }
   } finally { busy.value = false }
 }
+function book(sessionId: string) {
+  void run(async () => {
+    const storageKey = bookingStorageKey(sessionId)
+    let requestKey = window.sessionStorage.getItem(storageKey)
+    if (!requestKey) {
+      requestKey = Array.from(crypto.getRandomValues(new Uint32Array(4)), value =>
+        value.toString(16).padStart(8, '0')).join('')
+      window.sessionStorage.setItem(storageKey, requestKey)
+    }
+    const booked = await defenseApi.book(sessionId, requestKey)
+    const state = booked.state
+    window.sessionStorage.removeItem(storageKey)
+    return state === 'ACTIVE' ? '预约成功。' : '此前的预约状态已变化，请查看当前答辩安排。'
+  })
+}
 function cancel(id: string) {
   if (window.confirm('确定取消当前预约？取消后，名额将开放给其他学生。')) {
-    void run(() => defenseApi.cancel(id), '预约已取消。')
+    void run(async () => {
+      await defenseApi.cancel(id)
+      return '预约已取消。'
+    })
   }
 }
 onMounted(() => run())
@@ -94,7 +114,7 @@ onMounted(() => run())
           <div class="button-row">
             <span class="muted">剩余 {{ session.capacity - session.assignedCount }} 个名额</span>
             <button class="button primary" :disabled="busy || session.assignedCount >= session.capacity"
-              @click="run(() => defenseApi.book(session.id), '预约成功。')">{{ session.assignedCount >= session.capacity ? '已满' : '预约' }}</button>
+              @click="book(session.id)">{{ session.assignedCount >= session.capacity ? '已满' : '预约' }}</button>
           </div>
         </div>
     </section>

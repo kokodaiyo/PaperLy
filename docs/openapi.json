@@ -402,6 +402,7 @@
       "post": {
         "operationId": "login",
         "summary": "用学工号和密码登录，轮换会话编号和 CSRF token",
+        "description": "启用实例登录并发保护且名额已满时，返回 429 LOGIN_BUSY 及 Retry-After 响应头。登录会话持久化失败时，服务端在响应可修改的情况下返回 503 DATABASE_UNAVAILABLE。",
         "responses": {
           "200": {
             "description": "成功",
@@ -441,6 +442,9 @@
           },
           "422": {
             "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
           },
           "500": {
             "$ref": "#/components/responses/Error500"
@@ -3793,7 +3797,19 @@
       "post": {
         "operationId": "bookDefenseSession",
         "summary": "预约首次答辩",
-        "description": "学生。必须通过指导审核，处于开放窗口内并提前至少 72 小时。Docker 部署的 Nginx 及 Redis 均可返回 429。Nginx 错误码为 DEFENSE_EDGE_RATE_LIMITED，Redis 错误码为 DEFENSE_RATE_LIMITED。Redis 不可用返回 503。重复提交同一个有效学生预约返回原记录。",
+        "description": "学生。新建预约须通过指导审核，处于开放窗口内并提前至少 72 小时。响应丢失后，请用同一个 Idempotency-Key 重试同一场次。成功请求的同键重试返回原安排及其当前状态，即使安排已取消或使用。将已使用的键用于另一个有效场次会返回 409 DEFENSE_BOOKING_KEY_REUSED。有键的新请求遇到现有首次安排时返回 409 DEFENSE_ALREADY_ASSIGNED。未提供键时，重复提交同一个有效学生预约仍可返回原记录。Nginx 和 Redis 均可返回 429，Redis 不可用时返回 503。",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "每次新预约生成一个键。同一学生的成功预约长期保留键，重复提交同一次请求时复用。取消后要新建预约时使用新键。业务失败不占用键。",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,64}$"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -3806,7 +3822,7 @@
         },
         "responses": {
           "201": {
-            "description": "成功",
+            "description": "返回新建或原预约安排。请读取 state 判断当前状态。",
             "headers": {
               "X-Trace-Id": {
                 "schema": {

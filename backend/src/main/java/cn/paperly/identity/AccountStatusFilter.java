@@ -33,6 +33,7 @@ class AccountStatusFilter extends OncePerRequestFilter {
                     errors.write(request, response, 401, "SESSION_EXPIRED", "登录已失效，请重新登录");
                     return;
                 }
+                LoginTrace.sessionUsed(request);
             } catch (DataAccessException e) {
                 LoggerFactory.getLogger(getClass()).error("Account status check unavailable", e);
                 errors.write(request, response, 503, "DATABASE_UNAVAILABLE", "数据服务暂时不可用，请稍后重试");
