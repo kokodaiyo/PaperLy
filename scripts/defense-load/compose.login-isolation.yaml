@@ -1,0 +1,19 @@
+services:
+  backend:
+    cpus: ${PAPERLY_BUSINESS_API_CPUS:-${PAPERLY_LOAD_API_CPUS:-3}}
+
+  login-backend:
+    extends:
+      file: compose.yaml
+      service: backend
+    cpus: ${PAPERLY_LOGIN_API_CPUS:-${PAPERLY_LOAD_API_CPUS:-3}}
+    environment:
+      PAPERLY_HTTP_ACCEPT_COUNT: ${PAPERLY_LOGIN_HTTP_ACCEPT_COUNT:-2048}
+
+  nginx:
+    environment:
+      PAPERLY_NGINX_LOGIN_HOST: login-backend
+      PAPERLY_NGINX_LOGIN_UPSTREAM: paperly-login
+    depends_on:
+      login-backend:
+        condition: service_healthy

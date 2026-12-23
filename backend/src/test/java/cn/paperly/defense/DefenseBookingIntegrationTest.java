@@ -130,7 +130,57 @@ class DefenseBookingIntegrationTest {
     }
 
     @Test
+    void bookingKeyRecoversLostResponseWithoutRebookingAfterCancellation() throws Exception {
+        var student = approvedStudent();
+        var key = UUID.randomUUID();
+        var pool = Executors.newFixedThreadPool(2);
+        UUID first;
+        try {
+            var go = new CountDownLatch(1);
+            Callable<UUID> attempt = () -> {
+                go.await();
+                return id(book(student, session, key).andExpect(status().isCreated()));
+            };
+            var left = pool.submit(attempt);
+            var right = pool.submit(attempt);
+            go.countDown();
+            first = left.get(30, TimeUnit.SECONDS);
+            assertThat(right.get(30, TimeUnit.SECONDS)).isEqualTo(first);
+        } finally { pool.shutdownNow(); }
+        assertThat(count(session)).isOne();
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM notification_outbox WHERE recipient_id = ? AND kind = 'DEFENSE_STUDENT_ASSIGNMENT'
+                """, Integer.class, student.id())).isOne();
+
+        var other = createSession("2035-01-06");
+        book(student, other, key).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DEFENSE_BOOKING_KEY_REUSED"));
+        call(student, delete(BOOKINGS + "/" + first), null).andExpect(status().isNoContent());
+        assertThat(id(book(student, session, key).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.state").value("CANCELLED")))).isEqualTo(first);
+        assertThat(count(session)).isZero();
+        assertThat(id(book(student, session, UUID.randomUUID()).andExpect(status().isCreated()))).isNotEqualTo(first);
+        assertThat(count(session)).isOne();
+    }
+
+    @Test
+    void bookingKeysAreScopedToStudentAndReplayAfterBookingWindowCloses() throws Exception {
+        var key = UUID.randomUUID();
+        var student = approvedStudent();
+        call(student, post(BOOKINGS).header("Idempotency-Key", "short"), Map.of("sessionId", session))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("DEFENSE_INVALID_BOOKING_KEY"));
+        var first = id(book(student, session, key).andExpect(status().isCreated()));
+        assertThat(id(book(approvedStudent(), session, key).andExpect(status().isCreated()))).isNotEqualTo(first);
+        book(student, session, UUID.randomUUID()).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DEFENSE_ALREADY_ASSIGNED"));
+        time.set(START.plusSeconds(1));
+        assertThat(id(book(student, session, key).andExpect(status().isCreated()))).isEqualTo(first);
+    }
+
+    @Test
     void concurrentBookingAndAdminAssignmentNeverExceedNineAndCancellationReleasesOneSeat() throws Exception {
+        var observer = approvedStudent();
+        var emptySession = createSession("2035-01-06");
         var students = new ArrayList<UserPrincipal>();
         for (int i = 0; i < 24; i++) students.add(approvedStudent());
         var pool = Executors.newFixedThreadPool(24);
@@ -152,10 +202,19 @@ class DefenseBookingIntegrationTest {
             assertThat(results.stream().filter(result -> result == 201)).hasSize(9);
         } finally { pool.shutdownNow(); }
         assertThat(count(session)).isEqualTo(9);
+        call(observer, get("/api/v1/me/defense-management"), null).andExpect(status().isOk())
+                .andExpect(result -> assertThat(result.getResponse().getContentLength())
+                        .isEqualTo(result.getResponse().getContentAsByteArray().length))
+                .andExpect(jsonPath("$.sessions[0].id").value(session.toString()))
+                .andExpect(jsonPath("$.sessions[0].assignedCount").value(9))
+                .andExpect(jsonPath("$.sessions[1].id").value(emptySession.toString()))
+                .andExpect(jsonPath("$.sessions[1].assignedCount").value(0));
         var one = jdbc.queryForObject("SELECT id FROM defense_session_assignment WHERE session_id = ? AND state = 'ACTIVE' LIMIT 1",
                 UUID.class, session);
         call(admin, delete(ADMIN_ASSIGNMENTS + "/" + one), Map.of("reason", "释放名额")).andExpect(status().isNoContent());
-        book(approvedStudent(), session).andExpect(status().isCreated());
+        call(observer, get("/api/v1/me/defense-management"), null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.sessions[0].assignedCount").value(8));
+        book(observer, session).andExpect(status().isCreated());
         assertThat(count(session)).isEqualTo(9);
     }
 
@@ -617,6 +676,10 @@ class DefenseBookingIntegrationTest {
 
     private ResultActions book(UserPrincipal student, UUID target) throws Exception {
         return call(student, post(BOOKINGS), Map.of("sessionId", target));
+    }
+
+    private ResultActions book(UserPrincipal student, UUID target, UUID key) throws Exception {
+        return call(student, post(BOOKINGS).header("Idempotency-Key", key.toString()), Map.of("sessionId", target));
     }
 
     private ResultActions assign(UserPrincipal student, UUID target) throws Exception {

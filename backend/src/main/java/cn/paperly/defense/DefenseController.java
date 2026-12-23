@@ -1,43 +1,66 @@
 package cn.paperly.defense;
 
+import cn.paperly.common.ApiException;
 import cn.paperly.identity.CurrentUser;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import static cn.paperly.defense.DefenseDtos.*;
 
 @RestController
 class DefenseController {
+    private static final Pattern BOOKING_KEY = Pattern.compile("[A-Za-z0-9_-]{16,64}");
     private final CurrentUser current;
     private final DefenseQueries queries;
     private final DefenseSchedule schedule;
     private final BookingRateLimit limiter;
+    private final ObjectMapper json;
 
-    DefenseController(CurrentUser current, DefenseQueries queries, DefenseSchedule schedule, BookingRateLimit limiter) {
+    DefenseController(CurrentUser current, DefenseQueries queries, DefenseSchedule schedule, BookingRateLimit limiter,
+                      ObjectMapper json) {
         this.current = current;
         this.queries = queries;
         this.schedule = schedule;
         this.limiter = limiter;
+        this.json = json;
     }
 
-    @GetMapping("/api/v1/me/defense-management")
-    public Management management() { return queries.management(current.requireRole("STUDENT").id()); }
+    @GetMapping(value = "/api/v1/me/defense-management", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<byte[]> management() {
+        var management = queries.management(current.requireRole("STUDENT").id());
+        try {
+            byte[] body = json.writeValueAsBytes(management);
+            // Nginx uses Content-Length to skip compression for small responses.
+            return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).contentLength(body.length).body(body);
+        } catch (JsonProcessingException error) {
+            throw new IllegalStateException("Could not serialize defense management response", error);
+        }
+    }
 
     @GetMapping("/api/v1/me/defense-rounds")
     public List<Round> rounds() { return queries.rounds(current.requireRole("STUDENT").id()); }
 
     @PostMapping("/api/v1/me/defense-assignments")
     @ResponseStatus(HttpStatus.CREATED)
-    public StudentAssignment book(@Valid @RequestBody BookingInput input) {
+    public StudentAssignment book(@Valid @RequestBody BookingInput input,
+                                  @RequestHeader(name = "Idempotency-Key", required = false) String requestKey) {
         var student = current.requireRole("STUDENT").id();
+        if (requestKey != null && !BOOKING_KEY.matcher(requestKey).matches()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "DEFENSE_INVALID_BOOKING_KEY", "预约请求编号格式有误");
+        }
         limiter.check(student);
-        return schedule.book(student, input.sessionId());
+        return schedule.book(student, input.sessionId(), requestKey);
     }
 
     @DeleteMapping("/api/v1/me/defense-assignments/{id}")

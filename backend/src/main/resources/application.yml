@@ -56,6 +56,8 @@ spring:
     resources:
       add-mappings: false
 server:
+  tomcat:
+    accept-count: ${PAPERLY_HTTP_ACCEPT_COUNT:100}
   servlet:
     session:
       cookie:
@@ -85,6 +87,8 @@ logging:
   pattern:
     console: '%d{HH:mm:ss.SSS} %-5level [%X{traceId:-}] %logger{36} - %msg %kvp%n'
 paperly:
+  auth:
+    login-concurrency: ${PAPERLY_AUTH_LOGIN_CONCURRENCY:0}
   defense:
     rate-limit:
       per-user: ${PAPERLY_DEFENSE_LIMIT_PER_USER:5}

@@ -21,6 +21,7 @@ services:
 
   backend:
     image: eclipse-temurin:17-jre-noble
+    cpus: ${PAPERLY_LOAD_API_CPUS:-0}
     working_dir: /paperly
     command: ["java", "-jar", "/paperly/app.jar"]
     environment:
@@ -29,6 +30,8 @@ services:
       PAPERLY_DB_URL: jdbc:postgresql://postgres:5432/paperly_load
       PAPERLY_DB_USER: paperly_load
       PAPERLY_DB_PASSWORD: isolated_load_test
+      PAPERLY_DB_POOL_SIZE: ${PAPERLY_LOAD_DB_POOL_SIZE:-24}
+      PAPERLY_AUTH_LOGIN_CONCURRENCY: ${PAPERLY_AUTH_LOGIN_CONCURRENCY:-0}
       PAPERLY_REDIS_HOST: redis
       PAPERLY_REDIS_PORT: 6379
       PAPERLY_REPORT_TEMPLATE: /paperly/template.docx
@@ -37,6 +40,12 @@ services:
     volumes:
       - "${PAPERLY_LOAD_ROOT:?}/backend/target/paperly-backend-0.1.0.jar:/paperly/app.jar:ro"
       - "${PAPERLY_LOAD_ROOT:?}/word模版.docx:/paperly/template.docx:ro"
+      - report_files:/tmp/paperly-files
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "2", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 1s
+      timeout: 3s
+      retries: 35
     depends_on:
       postgres:
         condition: service_healthy
@@ -45,10 +54,10 @@ services:
 
   nginx: &nginx
     image: nginx:1.28-alpine
-    ports:
-      - "127.0.0.1::80"
     environment: &edge
-      NGINX_ENVSUBST_FILTER: "^PAPERLY_NGINX_BOOKING_"
+      NGINX_ENVSUBST_FILTER: "^PAPERLY_NGINX_"
+      PAPERLY_NGINX_LOGIN_HOST: backend
+      PAPERLY_NGINX_LOGIN_UPSTREAM: paperly-backend
       PAPERLY_NGINX_BOOKING_RATE: ${PAPERLY_NGINX_BOOKING_RATE:-500}
       PAPERLY_NGINX_BOOKING_BURST: ${PAPERLY_NGINX_BOOKING_BURST:-2499}
       PAPERLY_NGINX_BOOKING_DELAY_AFTER: ${PAPERLY_NGINX_BOOKING_DELAY_AFTER:-199}
@@ -56,7 +65,8 @@ services:
       - "${PAPERLY_LOAD_ROOT:?}/frontend/nginx-main.conf:/etc/nginx/nginx.conf:ro"
       - "${PAPERLY_LOAD_ROOT:?}/frontend/nginx.conf:/etc/nginx/templates/default.conf.template:ro"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
   nginx-overload:
     <<: *nginx
@@ -65,3 +75,20 @@ services:
       PAPERLY_NGINX_BOOKING_RATE: 1
       PAPERLY_NGINX_BOOKING_BURST: 2
       PAPERLY_NGINX_BOOKING_DELAY_AFTER: 1
+
+  load-driver:
+    profiles: [driver]
+    image: node:24-alpine
+    entrypoint: ["node", "/test/run.mjs", "http://nginx", "http://nginx-overload", "/test/accounts.csv"]
+    environment:
+      PAPERLY_AUTH_LOGIN_CONCURRENCY: ${PAPERLY_AUTH_LOGIN_CONCURRENCY:-0}
+    ulimits:
+      nofile:
+        soft: 8192
+        hard: 8192
+    volumes:
+      - "${PAPERLY_LOAD_ROOT:?}/scripts/defense-load/run.mjs:/test/run.mjs:ro"
+      - "${PAPERLY_LOAD_OUTPUT:?}/accounts.csv:/test/accounts.csv:ro"
+
+volumes:
+  report_files:

@@ -245,7 +245,7 @@ onMounted(() => {
         </template>
         <AdvisorStudents v-else :key="user.id" v-show="view === 'home' || view === 'advisor-profile'" :student-id="advisorProfile" :pending-reviews="pendingReviews" />
         <template v-if="view === 'defense'">
-          <StudentDefense v-if="user.role === 'STUDENT'" :key="user.id" />
+          <StudentDefense v-if="user.role === 'STUDENT'" :key="user.id" :student-id="user.id" />
           <AdminDefense v-else-if="user.role === 'ADMIN' && defenseAdmin" :key="user.id" :route="defenseAdmin" />
           <DefenseReview v-else-if="teacherRoundId" :key="teacherRoundId" :round-id="teacherRoundId" :publish-page="!!teacherRound?.[2]" :return-score-id="teacherRound?.[3]" />
           <TeacherDefense v-else :key="teacherSessionId ?? user.id" :session-id="teacherSessionId" />
