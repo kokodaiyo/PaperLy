@@ -4,6 +4,8 @@ import cn.paperly.ai.AihubmixChat;
 import cn.paperly.ai.StructuredJson;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.openai.OpenAiChatOptions;
@@ -15,12 +17,19 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.io.IOException;
+import java.net.http.HttpTimeoutException;
+import java.net.SocketTimeoutException;
 import java.time.Duration;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 import java.util.Arrays;
 
 @Component
 class AssistantModel {
+    private static final Logger log = LoggerFactory.getLogger(AssistantModel.class);
     private final ChatClient client;
+    private final long budgetMs;
+    private final long attemptMs;
     private final String model;
     private final ObjectMapper json;
     private static final String SYSTEM = """
@@ -38,8 +47,10 @@ class AssistantModel {
                    @Value("${paperly.assistant.timeout-seconds}") int timeout, ObjectMapper json) {
         this.model = model;
         this.json = json;
+        budgetMs = Math.min(45, Math.max(1, timeout)) * 1000L;
+        attemptMs = (budgetMs - 300) / 2;
         this.client = !enabled || key.isBlank() ? null :
-                AihubmixChat.createClient(url, key, Duration.ofSeconds(Math.min(45, Math.max(1, timeout))));
+                AihubmixChat.createClient(url, key, Duration.ofMillis(attemptMs));
     }
 
     boolean ready() { return client != null; }
@@ -47,11 +58,45 @@ class AssistantModel {
         String name() { return callback.getToolDefinition().name(); }
     }
     static class Failure extends RuntimeException {
-        Failure(String code) { super(code); }
+        final long retryAfterMs;
+        Failure(String code) { this(code, -1); }
+        Failure(String code, long retryAfterMs) {
+            super(code);
+            this.retryAfterMs = retryAfterMs;
+        }
+
+        String notice() {
+            return switch (getMessage()) {
+                case "TIMEOUT" -> "AI 响应超时";
+                case "HTTP_429" -> "AI 请求过多";
+                case "HTTP_401", "HTTP_403" -> "AI 服务认证失败";
+                default -> "AI 服务暂时不可用";
+            };
+        }
     }
 
     Choice choose(Conversation chat, String question, Object tools) {
         var callbacks = MethodToolCallbackProvider.builder().toolObjects(tools).build().getToolCallbacks();
+        long started = System.nanoTime();
+        try {
+            return request(chat, question, callbacks);
+        } catch (Failure e) {
+            long wait = Math.max(ThreadLocalRandom.current().nextLong(100, 201), e.retryAfterMs);
+            long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
+            if (e.retryAfterMs < 0 || wait > 1500 || elapsed + wait + attemptMs > budgetMs) throw e;
+            log.warn("assistant retry cause={} delayMs={}", e.getMessage(), wait);
+            try {
+                Thread.sleep(wait);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new Failure("INTERRUPTED");
+            }
+            // Only retry the provider request. Tool execution and database writes are outside this method.
+            return request(chat, question, callbacks);
+        }
+    }
+
+    private Choice request(Conversation chat, String question, ToolCallback[] callbacks) {
         try {
             var options = OpenAiChatOptions.builder().model(model).maxTokens(1024)
                     .internalToolExecutionEnabled(false).parallelToolCalls(false).build();
@@ -74,12 +119,34 @@ class AssistantModel {
         } catch (Failure e) {
             throw e;
         } catch (ResourceAccessException e) {
-            throw new Failure("TIMEOUT_OR_NETWORK");
+            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+                if (cause instanceof HttpTimeoutException || cause instanceof SocketTimeoutException
+                        || cause instanceof java.util.concurrent.TimeoutException) throw new Failure("TIMEOUT", 0);
+                if (cause instanceof javax.net.ssl.SSLException) throw new Failure("TLS");
+            }
+            throw new Failure("NETWORK", 0);
         } catch (RestClientResponseException e) {
-            throw new Failure("HTTP_" + e.getStatusCode().value());
+            int status = e.getStatusCode().value();
+            long delay = switch (status) {
+                case 408, 429, 500, 502, 503, 504 -> retryAfter(e);
+                default -> -1;
+            };
+            throw new Failure("HTTP_" + status, delay);
         } catch (IOException | RuntimeException e) {
             throw new Failure("INVALID_RESPONSE");
         }
+    }
+
+    private static long retryAfter(RestClientResponseException error) {
+        var headers = error.getResponseHeaders();
+        String value = headers == null ? null : headers.getFirst("Retry-After");
+        if (value == null) return 0;
+        // Defer long waits, HTTP dates and unknown formats to a later manual request.
+        return switch (value.trim()) {
+            case "0" -> 0;
+            case "1" -> 1000;
+            default -> -1;
+        };
     }
 
     private boolean valid(String tool, JsonNode args) {

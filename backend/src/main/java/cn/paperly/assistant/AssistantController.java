@@ -88,20 +88,34 @@ class AssistantController {
             String safe = localId == null ? question : question.replace(localId, "学生代号A");
             var available = tools.forUser(chat, question, localId);
             // One explicit callback. Never send the business response or a confirmation token to the provider.
-            var choice = model.choose(chat, safe, available);
-            store.checkPrincipal();
-            var result = StructuredJson.decode(json, choice.callback().call(choice.args()), Reply.class);
-            store.finish(input.chatId(), input.requestId(), chat.remember(safe, choice.name(), result),
-                    choice.name(), result.action(), chat.preview);
+            String tool;
+            Reply result;
+            try {
+                var choice = model.choose(chat, safe, available);
+                store.checkPrincipal();
+                tool = choice.name();
+                result = StructuredJson.decode(json, choice.callback().call(choice.args()), Reply.class);
+                log.info("assistant tool={} ms={} inputTokens={} outputTokens={}", tool,
+                        (System.nanoTime() - start) / 1_000_000, choice.input(), choice.output());
+            } catch (AssistantModel.Failure e) {
+                log.warn("assistant model failure={}", e.getMessage());
+                if ("NO_SINGLE_TOOL".equals(e.getMessage()))
+                    return Reply.note("我没能确定要办的业务。请一次问一件事，或新建对话查看示例。", path);
+                if ("INTERRUPTED".equals(e.getMessage()) || e.getMessage().startsWith("INVALID_"))
+                    return Reply.note("未能安全识别请求，未执行操作。请重新描述或打开业务页面。", path);
+                store.checkPrincipal();
+                var fallback = tools.readOnlyFallback(question, available);
+                if (fallback == null)
+                    return Reply.note(e.notice() + "，未执行操作。请稍后再试或打开业务页面。", path);
+                tool = fallback.tool();
+                var local = fallback.reply();
+                result = new Reply(e.notice() + "，已直接查询系统。\n" + local.text(), local.rows(), local.path(), null);
+                log.info("assistant fallback tool={}", tool);
+            }
+            store.finish(input.chatId(), input.requestId(), chat.remember(safe, tool, result),
+                    tool, result.action(), chat.preview);
             completed = true;
-            log.info("assistant tool={} ms={} inputTokens={} outputTokens={}", choice.name(),
-                    (System.nanoTime() - start) / 1_000_000, choice.input(), choice.output());
             return result;
-        } catch (AssistantModel.Failure e) {
-            log.warn("assistant model failure={}", e.getMessage());
-            return Reply.note("NO_SINGLE_TOOL".equals(e.getMessage())
-                    ? "我没能确定要办的业务。请一次问一件事，或新建对话查看示例。"
-                    : "暂时无法识别请求，未执行操作。请稍后再试或打开业务页面。", path);
         } catch (ApiException e) {
             throw e;
         } catch (RuntimeException | IOException e) {

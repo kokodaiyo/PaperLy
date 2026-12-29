@@ -26,6 +26,10 @@ const failureMessage = computed(() => {
   switch (summary.value?.errorCode) {
     case 'REPORT_TEXT_UNAVAILABLE': return '无法从这份 Word 提取可用正文，请预览原报告。'
     case 'REPORT_TEXT_TOO_LONG': return '报告正文超出本次可处理范围，请预览原报告。'
+    case 'MODEL_ACCESS_DENIED':
+    case 'MODEL_NOT_CONFIGURED':
+    case 'MODEL_REQUEST_REJECTED': return 'AI 服务配置异常，请联系管理员。仍可查看原报告。'
+    case 'MODEL_RATE_LIMIT': return 'AI 服务繁忙，稍后可重试。已选原文可继续查看。'
     case 'MODEL_TIMEOUT': return '摘要生成超时，可以重试。'
     case 'QUEUE_TIMEOUT': return '摘要排队超时，可以重试。'
     case 'MODEL_OUTPUT_LIMIT': return '模型未在生成上限内完成简介，可以重试。已选原文可继续查看。'

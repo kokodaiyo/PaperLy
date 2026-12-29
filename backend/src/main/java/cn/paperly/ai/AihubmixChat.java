@@ -60,7 +60,7 @@ public class AihubmixChat {
                 || (!"https".equals(uri.getScheme()) && !isLoopback(uri)))
             throw new IllegalArgumentException("The model endpoint must use HTTPS or a local test endpoint");
         // Spring AI handles requests and response mapping. The transport only configures network limits.
-        var transport = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
+        var transport = HttpClient.newBuilder().connectTimeout(timeout.compareTo(Duration.ofSeconds(5)) < 0 ? timeout : Duration.ofSeconds(5))
                 .followRedirects(HttpClient.Redirect.NEVER).build();
         var requestFactory = new JdkClientHttpRequestFactory(transport);
         requestFactory.setReadTimeout(timeout);
@@ -68,7 +68,7 @@ public class AihubmixChat {
                 .completionsPath(uri.getRawPath()).apiKey(apiKey)
                 .restClientBuilder(RestClient.builder().requestFactory(requestFactory))
                 .responseErrorHandler(new DefaultResponseErrorHandler()).build();
-        // The worker owns retries. A provider timeout must not silently repeat a paid request.
+        // The caller owns retries. Never multiply retries in the SDK.
         return ChatClient.create(OpenAiChatModel.builder().openAiApi(api)
                 .retryTemplate(RetryTemplate.builder().maxAttempts(1).build()).build());
     }
@@ -101,7 +101,9 @@ public class AihubmixChat {
             throw new Failure(switch (error.getStatusCode().value()) {
                 case 401, 403 -> "MODEL_ACCESS_DENIED";
                 case 429 -> "MODEL_RATE_LIMIT";
-                default -> "MODEL_UNAVAILABLE";
+                case 408, 504 -> "MODEL_TIMEOUT";
+                case 500, 502, 503 -> "MODEL_UNAVAILABLE";
+                default -> "MODEL_REQUEST_REJECTED";
             });
         } catch (ResourceAccessException error) {
             for (Throwable cause = error; cause != null; cause = cause.getCause()) {

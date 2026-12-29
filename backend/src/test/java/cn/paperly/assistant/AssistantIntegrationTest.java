@@ -44,6 +44,8 @@ class AssistantIntegrationTest {
     static final ObjectMapper json = new ObjectMapper();
     static final AtomicInteger calls = new AtomicInteger();
     static volatile String response;
+    static volatile String firstResponse;
+    static final ExecutorService gatewayThreads = Executors.newFixedThreadPool(4);
     static volatile String prompt;
     static volatile Runnable beforeResponse;
     static final HttpServer mock = startMock();
@@ -51,17 +53,25 @@ class AssistantIntegrationTest {
     static HttpServer startMock() {
         try {
             var server = HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+            server.setExecutor(gatewayThreads);
             server.createContext("/v1/chat/completions", exchange -> {
                 try (exchange) {
-                    calls.incrementAndGet();
+                    String outcome = calls.incrementAndGet() == 1 && firstResponse != null ? firstResponse : response;
                     prompt = new String(exchange.getRequestBody().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
                     if (beforeResponse != null) beforeResponse.run();
-                    var body = response.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-                    if ("slow".equals(response)) {
+                    var body = outcome.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    if ("slow".equals(outcome)) {
                         try { Thread.sleep(2500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
                     }
                     exchange.getResponseHeaders().add("Content-Type","application/json");
-                    exchange.sendResponseHeaders("busy".equals(response) ? 429 : 200, body.length);
+                    if ("defer".equals(outcome)) exchange.getResponseHeaders().add("Retry-After","60");
+                    int status = switch (outcome) {
+                        case "defer", "busy" -> 429;
+                        case "unavailable" -> 503;
+                        case "denied" -> 401;
+                        default -> 200;
+                    };
+                    exchange.sendResponseHeaders(status, body.length);
                     exchange.getResponseBody().write(body);
                 }
             });
@@ -70,7 +80,7 @@ class AssistantIntegrationTest {
         } catch (IOException e) { throw new IllegalStateException(e); }
     }
 
-    @AfterAll static void stopMock() { mock.stop(0); }
+    @AfterAll static void stopMock() { mock.stop(0); gatewayThreads.shutdownNow(); }
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
         registry.add("spring.data.redis.host", redis::getHost);
@@ -103,6 +113,7 @@ class AssistantIntegrationTest {
                 """,group,teacher.id());
         first = session(group, 5, "A101");
         second = session(group, 6, "A102");
+        firstResponse = null;
         calls.set(0);
     }
 
@@ -298,7 +309,53 @@ class AssistantIntegrationTest {
             assertThat(ask(student,chat,"预约").toString()).contains("未执行操作");
         }
         assertThat(count()).isZero();
-        assertThat(calls.get()).isEqualTo(5);
+        assertThat(calls.get()).isEqualTo(7);
+    }
+
+    @Test void timeoutThenRecoveryOnlyCreatesOneCard() throws Exception {
+        tool("mySessions","{}");
+        ask(student,chat,"可预约场次");
+        calls.set(0);
+        firstResponse = "slow";
+        tool("prepareBooking","{\"index\":2}");
+        var card = ask(student,chat,"帮我约第二场");
+        assertThat(card.toString()).contains("A102","BOOK");
+        assertThat(calls.get()).isEqualTo(2);
+        assertThat(count()).isZero();
+        assertThat(db.queryForObject("SELECT count(*) FROM assistant_turn WHERE chat_id=? AND state='PENDING'",
+                Integer.class,chat)).isOne();
+        decide(student,chat,UUID.fromString(card.at("/action/id").asText()),true,200);
+        assertThat(calls.get()).isEqualTo(2);
+        assertThat(count()).isOne();
+    }
+
+    @Test void retryTransientErrorThenUseScopedReadOnlyFallback() throws Exception {
+        firstResponse = "unavailable";
+        tool("mySessions","{}");
+        assertThat(ask(student,chat,"可预约场次").toString()).contains("A101").doesNotContain("直接查询");
+        assertThat(calls.get()).isEqualTo(2);
+        response = "busy";
+        assertThat(ask(student,chat,"我的审核进度和导师意见").toString()).contains("直接查询","合成意见");
+        assertThat(calls.get()).isEqualTo(4);
+        assertThat(ask(student,chat,"全校开题进度").toString()).contains("未执行操作").doesNotContain("名启用学生");
+        assertThat(ask(student,chat,"取消我的答辩预约").path("action").isNull()).isTrue();
+        assertThat(count()).isZero();
+    }
+
+    @Test void noRetryForCredentialsOrLongRetryAfterAndNoWritesWhenTimedOut() throws Exception {
+        response = "defer";
+        assertThat(ask(admin,chat,"各场答辩还有多少名额？").toString()).contains("直接查询","A101");
+        response = "denied";
+        assertThat(ask(teacher,UUID.randomUUID(),"待审核报告").toString()).contains("直接查询","待审核");
+        assertThat(calls.get()).isEqualTo(2);
+        response = "slow";
+        long start = System.nanoTime();
+        var result = ask(student,UUID.randomUUID(),"帮我约第二场");
+        assertThat(result.path("text").asText()).contains("超时","未执行操作");
+        assertThat(result.path("action").isNull()).isTrue();
+        assertThat(TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start)).isLessThan(3000);
+        assertThat(calls.get()).isEqualTo(4);
+        assertThat(count()).isZero();
     }
 
     @Test void teacherCanLoseAccessBetweenTurns() throws Exception {
