@@ -1,0 +1,51 @@
+# All application processes run from images. Reuse the development file store with its existing owners.
+x-application: &application
+  user: "${PAPERLY_DOCKER_UID:-10001}:${PAPERLY_DOCKER_GID:-10001}"
+  restart: unless-stopped
+  volumes:
+    - ${PAPERLY_STORAGE_DIRECTORY:-./.work/files}:/app/files
+    - ./.work/logs:/app/logs
+
+services:
+  backend:
+    <<: *application
+    environment:
+      HOME: /tmp
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "4", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 5s
+      timeout: 5s
+      start_period: 50s
+      retries: 12
+
+  worker:
+    <<: *application
+    environment:
+      HOME: /tmp
+      PAPERLY_WORKER_DIRECTORY: /tmp/paperly-worker
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  summary-worker:
+    <<: *application
+    environment:
+      HOME: /tmp
+    volumes:
+      - ${PAPERLY_STORAGE_DIRECTORY:-./.work/files}:/app/files:ro
+      - ./.work/logs:/app/logs
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  frontend:
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+        restart: true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -T 4 -O /dev/null http://127.0.0.1/ && wget -q -T 4 -O /dev/null http://127.0.0.1/api/v1/health"]
+      interval: 5s
+      timeout: 10s
+      retries: 12

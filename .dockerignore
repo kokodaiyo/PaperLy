@@ -10,3 +10,6 @@ examples/generated-v3
 **/test-results
 **/playwright-report
 .env
+.env.*
+优化记录
+*.log

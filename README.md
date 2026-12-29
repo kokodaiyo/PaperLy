@@ -41,7 +41,7 @@ PaperLy 管理高校毕业设计的全流程。学生准备报告、提交审核
 
 ## 体验 AI 系统操作助手
 
-本机已有 AIHubMix 密钥时，在项目根目录执行 `./scripts/dev.sh --assistant`。此参数仅在使用默认 AIHubMix 地址且没有助手专用密钥时，才把已有密钥用于 API 进程。常规启动默认不启用。使用 Compose 时，在本地 `.env` 中设置 `PAPERLY_ASSISTANT_ENABLED=true` 和 `PAPERLY_ASSISTANT_API_KEY`，再按下方方式构建启动。
+本机已有 AIHubMix 密钥时，在项目根目录执行 `./scripts/dev.sh --assistant`。此参数仅在使用默认 AIHubMix 地址且没有助手专用密钥时，才把已有密钥用于 API 进程。常规启动默认不启用。使用下方整套服务脚本时可传入 `--ai`。单独启用助手时，在本地 `.env` 中设置 `PAPERLY_ASSISTANT_ENABLED=true` 和 `PAPERLY_ASSISTANT_API_KEY`，再按下方方式构建启动。
 
 用合成账号登录，问「有哪些场次可以预约？」，再问「帮我约第二场」。助手会先显示场次详情，点「确认预约」才办理。首次预约需要审核通过、处于预约开放期且距开场至少 72 小时。关闭抽屉可保留当前对话，刷新页面会新建对话。
 
@@ -83,7 +83,30 @@ flowchart TD
 
 首次启动前，准备学校的开题报告 Word 模板，将它命名为 `word模版.docx` 并放在项目根目录。模板由部署者本地提供，系统首次启动时自动导入。
 
-### 使用 Docker Compose
+### 整套服务使用 Docker（本机开发环境推荐）
+
+准备 Docker Desktop 或 Docker Engine、支持 additional_contexts 的 Compose、Bash、curl 和项目根目录的 `word模版.docx`。首次使用可以从 `.env.example` 复制一份 `.env`。保留已有的配置、数据库卷和私有文件。
+
+```bash
+test -f .env || cp .env.example .env
+./scripts/docker.sh up
+```
+
+如果已经在 `.env` 配置 `PAPERLY_AIHUBMIX_API_KEY`，运行 `./scripts/docker.sh up --ai` 同时开启助手、报告简介和修改检查。使用默认 AIHubMix 地址且没有助手专用密钥时，脚本允许助手复用已有密钥。只在确认可以向该服务发送问题和相关材料时启用。模型服务仍托管在外部。
+
+前端 Nginx、Spring Boot API、文档工作进程、AI 工作进程、PostgreSQL、Redis 和 RabbitMQ 在容器中运行。只有启用简介或修改检查时才需要 AI 工作进程。文档容器内置 LibreOffice。脚本等到首页、API、数据库正常并且启用的任务队列都有消费者后才报告就绪。默认地址为 <http://127.0.0.1:5173>。
+
+| 操作 | 命令 |
+| --- | --- |
+| Docker Hub 无法拉取 Maven 构建镜像时，用本机 Java 17 和 Maven 打包再构建镜像 | `./scripts/docker.sh up --ai --local-jar` |
+| 复用已经构建的镜像启动 | `./scripts/docker.sh up --ai --no-build` |
+| 检查容器、入口和三个任务队列 | `./scripts/docker.sh check --ai` |
+| 查看状态或最近日志 | `./scripts/docker.sh ps` 或 `./scripts/docker.sh logs --tail 80` |
+| 停止并保留数据 | `./scripts/docker.sh stop` |
+
+此脚本和 `scripts/dev.sh` 共享原来的 PostgreSQL 卷和 `.work/files`（可由 `PAPERLY_STORAGE_DIRECTORY` 指定）。日志保存在 `.work/logs`。不要同时启动两套 API。曾用下方独立命名卷方案存放报告的环境，应继续用原方案，或先核对并迁移文件。两种方案共用数据库时，文件目录必须匹配。备份数据库时一并备份文件。不要用 `down -v` 清理保留数据的环境。
+
+### 使用 Docker Compose 独立命名卷
 
 安装并启动 Docker Desktop，或启动装有 Compose 的 Docker Engine。首次运行时从 `.env.example` 创建本地 `.env`，已有配置会保留。
 
