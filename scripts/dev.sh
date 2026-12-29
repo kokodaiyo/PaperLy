@@ -13,7 +13,14 @@ done
 # Compose 和本机 Java 使用相同配置。此文件由开发者从 .env.example 创建。
 if [[ -f .env ]]; then set -a; source .env; set +a; fi
 summary_api_key="${PAPERLY_AIHUBMIX_API_KEY:-}"
-unset PAPERLY_AIHUBMIX_API_KEY
+assistant_api_key="${PAPERLY_ASSISTANT_API_KEY:-}"
+if [[ "${1:-}" == --assistant ]]; then
+  export PAPERLY_ASSISTANT_ENABLED=true
+  if [[ -z "$assistant_api_key" && "${PAPERLY_ASSISTANT_BASE_URL:-https://aihubmix.com/v1}" == https://aihubmix.com/v1 ]]; then
+    assistant_api_key="$summary_api_key"
+  fi
+fi
+unset PAPERLY_AIHUBMIX_API_KEY PAPERLY_ASSISTANT_API_KEY
 export PAPERLY_DB_URL="${PAPERLY_DB_URL:-jdbc:postgresql://localhost:${PAPERLY_DB_PORT:-55432}/${PAPERLY_DB_NAME:-paperly}?connectTimeout=5&socketTimeout=10}"
 export PAPERLY_API_TARGET="http://127.0.0.1:${PAPERLY_SERVER_PORT:-8080}"
 
@@ -46,7 +53,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-java -jar backend/target/paperly-backend-0.1.0.jar > .work/logs/backend-console.log 2>&1 &
+PAPERLY_ASSISTANT_API_KEY="$assistant_api_key" java -jar backend/target/paperly-backend-0.1.0.jar > .work/logs/backend-console.log 2>&1 &
 backend_pid=$!
 ready=false
 for attempt in {1..40}; do
@@ -63,8 +70,9 @@ if [[ "$ready" != true ]]; then
 fi
 worker_started=true
 "${compose[@]}" up -d --build --wait worker
-if [[ "${PAPERLY_SUMMARY_ENABLED:-false}" == true ]]; then
-  SPRING_MAIN_WEB_APPLICATION_TYPE=none PAPERLY_SUMMARY_WORKER_ENABLED=true \
+if [[ "${PAPERLY_SUMMARY_ENABLED:-false}" == true || "${PAPERLY_REVISION_CHECK_ENABLED:-false}" == true ]]; then
+  SPRING_MAIN_WEB_APPLICATION_TYPE=none PAPERLY_SUMMARY_WORKER_ENABLED="${PAPERLY_SUMMARY_ENABLED:-false}" \
+    PAPERLY_REVISION_CHECK_WORKER_ENABLED="${PAPERLY_REVISION_CHECK_ENABLED:-false}" \
     PAPERLY_AIHUBMIX_API_KEY="$summary_api_key" \
     PAPERLY_RABBITMQ_PORT="${PAPERLY_RABBITMQ_PORT:-5672}" PAPERLY_LOG_FILE=.work/logs/summary.log \
     java -jar backend/target/paperly-backend-0.1.0.jar > .work/logs/summary-console.log 2>&1 &

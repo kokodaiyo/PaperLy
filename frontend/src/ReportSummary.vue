@@ -73,7 +73,7 @@ onUnmounted(() => {
       </button>
     </div>
     <p v-if="refreshFailed" role="status">暂时无法读取摘要状态，请刷新或预览原报告。</p>
-    <p v-else-if="generating" role="status">{{ summary?.status === 'QUEUED' ? '摘要正在排队…' : hasEvidence ? '正在生成和核验简介…' : '正在从本轮报告查找原文…' }}</p>
+    <p v-else-if="generating" role="status">{{ summary?.status === 'QUEUED' ? '摘要正在排队…' : hasEvidence ? summary?.evidenceComplete === false ? '已交付部分原文，正在补齐其余类别…' : '正在生成和核验简介…' : '正在从本轮报告查找原文…' }}</p>
     <p v-else-if="summary?.status === 'FAILED'" role="status">{{ failureMessage }}</p>
     <p v-else-if="summary?.status === 'SUCCEEDED' && !hasSummary" role="status">
       本轮材料暂未形成通过核验的简介。请参阅精选原文或预览本轮报告。
@@ -89,7 +89,7 @@ onUnmounted(() => {
         </blockquote>
       </details>
     </div>
-    <div v-if="hasEvidence && summary">
+    <div v-if="hasEvidence && summary" :data-evidence-complete="summary.evidenceComplete !== false">
       <h3>AI 精选原文</h3>
       <div v-for="(excerpt, index) in summary.excerpts" :key="index" class="summary-excerpt">
         <h4>{{ categories[excerpt.category] }}</h4>

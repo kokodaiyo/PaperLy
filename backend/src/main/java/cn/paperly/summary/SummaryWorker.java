@@ -35,7 +35,9 @@ class SummaryWorker {
     private final ReportFiles files;
     private final RabbitTemplate rabbit;
     private final SummaryPipeline pipeline;
+    private final SummaryPipeline stagedPipeline;
     private final String promptVersion;
+    private final String stagedPromptVersion;
     private final ReportSummaryText extractor = new ReportSummaryText();
 
     SummaryWorker(SummaryJobs jobs, ReportFiles files, ObjectMapper json, RabbitTemplate rabbit,
@@ -49,7 +51,10 @@ class SummaryWorker {
         this.files = files;
         this.rabbit = rabbit;
         this.promptVersion = SummaryPrompt.versionForWriteBudget(writeMaxTokens);
-        this.pipeline = new SummaryPipeline(json, new AihubmixSummaryClient(baseUrl, apiKey, Duration.ofSeconds(timeoutSeconds), writeMaxTokens));
+        this.stagedPromptVersion = SummaryPrompt.versionForDelivery(writeMaxTokens, SummaryPipeline.Delivery.STAGED);
+        var client = new AihubmixSummaryClient(baseUrl, apiKey, Duration.ofSeconds(timeoutSeconds), writeMaxTokens);
+        this.pipeline = new SummaryPipeline(json, client);
+        this.stagedPipeline = new SummaryPipeline(json, client, SummaryPipeline.Delivery.STAGED);
     }
 
     @Bean
@@ -88,13 +93,18 @@ class SummaryWorker {
         String errorCode = null;
         var observation = new JobObservation(claim);
         try {
-            if (!promptVersion.equals(claim.prompt())) {
+            if (!promptVersion.equals(claim.prompt()) && !stagedPromptVersion.equals(claim.prompt())) {
                 errorCode = "PROMPT_VERSION_CHANGED";
             } else {
                 directory = Files.createTempDirectory("paperly-summary-");
                 Path word = directory.resolve("report.docx");
+                long extractionStart = System.nanoTime();
                 files.copyVerified(claim.wordFileId(), word);
-                output = pipeline.run(claim.model(), extractor.read(word), claim.previousEvidence(), observation);
+                var paragraphs = extractor.read(word);
+                if (!jobs.extracted(claim, (System.nanoTime() - extractionStart) / 1_000_000))
+                    throw new AihubmixSummaryClient.Failure("WORKER_TIMEOUT");
+                var selectedPipeline = stagedPromptVersion.equals(claim.prompt()) ? stagedPipeline : pipeline;
+                output = selectedPipeline.run(claim.model(), paragraphs, claim.previousEvidence(), claim.selectedCategories(), observation);
             }
         } catch (AihubmixSummaryClient.Failure error) {
             errorCode = error.code();
@@ -122,20 +132,27 @@ class SummaryWorker {
         private double modelMillis;
         private Integer promptTokens;
         private Integer completionTokens;
+        private boolean tokensComplete = true;
+        private Integer cachedPromptTokens;
+        private boolean cacheUsageComplete = true;
 
         private JobObservation(SummaryJobs.Claim claim) { this.claim = claim; }
 
-        @Override public void evidence(java.util.List<SummaryPipeline.Excerpt> excerpts) throws IOException {
-            if (!jobs.saveEvidence(claim, excerpts)) throw new AihubmixSummaryClient.Failure("WORKER_TIMEOUT");
+        @Override public void evidence(java.util.List<SummaryPipeline.Excerpt> excerpts, java.util.List<String> selectedCategories) throws IOException {
+            if (!jobs.saveEvidence(claim, excerpts, selectedCategories)) throw new AihubmixSummaryClient.Failure("WORKER_TIMEOUT");
         }
 
         @Override public void exchange(SummaryPipeline.Exchange exchange) {
             calls++;
             modelMillis += exchange.elapsedMs();
+            if (exchange.response() == null || exchange.response().promptTokens() == null
+                    || exchange.response().completionTokens() == null) tokensComplete = false;
+            if (exchange.response() == null || exchange.response().cachedPromptTokens() == null) cacheUsageComplete = false;
             if (exchange.response() != null) {
                 var response = exchange.response();
                 promptTokens = add(promptTokens, response.promptTokens());
                 completionTokens = add(completionTokens, response.completionTokens());
+                cachedPromptTokens = add(cachedPromptTokens, response.cachedPromptTokens());
                 if (exchange.errorCode() != null) {
                     log.warn("Summary model response rejected id={} stage={} code={} finish={} responseId={} " +
                                     "contentChars={} promptTokens={} completionTokens={} reasoningTokens={} maxTokens={} elapsedMs={}",
@@ -148,7 +165,8 @@ class SummaryWorker {
         }
 
         private SummaryJobs.Usage usage() {
-            return calls == 0 ? null : new SummaryJobs.Usage(Math.round(modelMillis), promptTokens, completionTokens);
+            return calls == 0 ? null : new SummaryJobs.Usage(Math.round(modelMillis), promptTokens, completionTokens, calls,
+                    tokensComplete, cachedPromptTokens, cacheUsageComplete);
         }
 
         private Integer add(Integer previous, Integer next) {

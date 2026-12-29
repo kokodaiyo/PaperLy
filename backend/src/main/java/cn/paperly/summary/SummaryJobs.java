@@ -13,11 +13,16 @@ import java.util.UUID;
 @Repository
 public class SummaryJobs {
     public record View(String status, List<SummaryPipeline.Item> items, List<SummaryPipeline.Excerpt> excerpts,
-                       String errorCode) {}
-    record Payload(List<SummaryPipeline.Item> items, List<SummaryPipeline.Excerpt> excerpts) {}
-    record Usage(long millis, Integer promptTokens, Integer completionTokens) {}
+                       String errorCode, boolean evidenceComplete) {}
+    record Payload(List<SummaryPipeline.Item> items, List<SummaryPipeline.Excerpt> excerpts, List<String> selectedCategories) {}
+    record Usage(long millis, Integer promptTokens, Integer completionTokens, int calls, boolean tokensComplete,
+                 Integer cachedPromptTokens, boolean cacheUsageComplete) {
+        Usage(long millis, Integer promptTokens, Integer completionTokens, int calls, boolean tokensComplete) {
+            this(millis, promptTokens, completionTokens, calls, tokensComplete, null, false);
+        }
+    }
     record Claim(UUID id, UUID wordFileId, UUID token, String model, String prompt,
-                 List<SummaryPipeline.Excerpt> previousEvidence) {}
+                 List<SummaryPipeline.Excerpt> previousEvidence, List<String> selectedCategories) {}
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
@@ -28,16 +33,17 @@ public class SummaryJobs {
     SummaryJobs(JdbcTemplate jdbc, ObjectMapper json,
                 @Value("${paperly.summary.enabled}") boolean enabled,
                 @Value("${paperly.summary.model}") String model,
-                @Value("${paperly.summary.write-max-tokens}") int writeMaxTokens) {
+                @Value("${paperly.summary.write-max-tokens}") int writeMaxTokens,
+                @Value("${paperly.summary.delivery:BULK}") SummaryPipeline.Delivery delivery) {
         this.jdbc = jdbc;
         this.json = json;
         this.enabled = enabled;
         this.model = model;
-        this.promptVersion = SummaryPrompt.versionForWriteBudget(writeMaxTokens);
+        this.promptVersion = SummaryPrompt.versionForDelivery(writeMaxTokens, delivery);
     }
 
     public View read(UUID reportVersion, UUID round, UUID teacher) {
-        if (!enabled) return new View("DISABLED", List.of(), List.of(), null);
+        if (!enabled) return new View("DISABLED", List.of(), List.of(), null, false);
         View view = find(reportVersion);
         if (!view.items().isEmpty() || !view.excerpts().isEmpty()) recordUse(round, teacher, false);
         return view;
@@ -45,7 +51,7 @@ public class SummaryJobs {
 
     @Transactional
     public View request(UUID reportVersion, UUID round, UUID teacher) {
-        if (!enabled) return new View("DISABLED", List.of(), List.of(), null);
+        if (!enabled) return new View("DISABLED", List.of(), List.of(), null, false);
         expire(reportVersion);
         jdbc.update("""
                 INSERT INTO defense_report_summary(id, report_version_id, requested_round_id, prompt_version, model_version, status)
@@ -72,15 +78,19 @@ public class SummaryJobs {
                 WHERE report_version_id = ? AND prompt_version = ? AND model_version = ?
                 """, (rs, row) -> {
                     var payload = parse(rs.getString("result"));
-                    return new View(rs.getString("status"), payload.items(), payload.excerpts(), rs.getString("error_code"));
+                    return new View(rs.getString("status"), payload.items(), payload.excerpts(), rs.getString("error_code"),
+                            payload.selectedCategories().containsAll(SummaryPipeline.CATEGORIES));
                 }, reportVersion, promptVersion, model)
-                .stream().findFirst().orElse(new View("NOT_REQUESTED", List.of(), List.of(), null));
+                .stream().findFirst().orElse(new View("NOT_REQUESTED", List.of(), List.of(), null, false));
     }
 
     private Payload parse(String value) {
-        if (value == null) return new Payload(List.of(), List.of());
+        if (value == null) return new Payload(List.of(), List.of(), List.of());
         try {
-            return json.readValue(value, Payload.class);
+            var payload = json.readValue(value, Payload.class);
+            // Before staged delivery, any stored evidence came from one completed selection.
+            return new Payload(payload.items(), payload.excerpts(), payload.selectedCategories() == null
+                    ? (payload.excerpts().isEmpty() ? List.of() : SummaryPipeline.CATEGORIES) : payload.selectedCategories());
         } catch (JsonProcessingException error) {
             throw new IllegalStateException("Invalid stored report summary", error);
         }
@@ -128,7 +138,7 @@ public class SummaryJobs {
                 SELECT * FROM claimed JOIN attempt ON attempt.summary_id = claimed.id
                 """, (rs, row) -> new Claim(id, rs.getObject("word_file_id", UUID.class), token,
                 rs.getString("model_version"), rs.getString("prompt_version"),
-                parse(rs.getString("result")).excerpts()), token, id, token)
+                parse(rs.getString("result")).excerpts(), parse(rs.getString("result")).selectedCategories()), token, id, token)
                 .stream().findFirst().orElse(null);
     }
 
@@ -155,12 +165,32 @@ public class SummaryJobs {
                 """, reportVersion, reportVersion);
     }
 
-    public boolean saveEvidence(Claim claim, List<SummaryPipeline.Excerpt> excerpts) throws JsonProcessingException {
-        var payload = json.writeValueAsString(new Payload(List.of(), excerpts));
+    @Transactional
+    public boolean saveEvidence(Claim claim, List<SummaryPipeline.Excerpt> excerpts, List<String> selectedCategories)
+            throws JsonProcessingException {
+        var payload = json.writeValueAsString(new Payload(List.of(), excerpts, selectedCategories));
         return jdbc.update("""
-                UPDATE defense_report_summary SET result = CAST(? AS jsonb)
-                WHERE id = ? AND status = 'RUNNING' AND lease_token = ? AND lease_until > clock_timestamp()
-                """, payload, claim.id(), claim.token()) == 1;
+                WITH saved AS (
+                    UPDATE defense_report_summary SET result = CAST(? AS jsonb)
+                    WHERE id = ? AND status = 'RUNNING' AND lease_token = ? AND lease_until > clock_timestamp()
+                      AND coalesce(result->'selectedCategories', '[]'::jsonb) <@ CAST(? AS jsonb)
+                      AND coalesce(result->'excerpts', '[]'::jsonb) <@ CAST(? AS jsonb)
+                    RETURNING lease_token
+                )
+                UPDATE defense_report_summary_attempt a SET
+                    first_evidence_at = CASE WHEN ? THEN coalesce(first_evidence_at, clock_timestamp()) ELSE first_evidence_at END,
+                    all_evidence_at = CASE WHEN ? THEN coalesce(all_evidence_at, clock_timestamp()) ELSE all_evidence_at END
+                FROM saved WHERE a.token = saved.lease_token
+                """, payload, claim.id(), claim.token(), json.writeValueAsString(selectedCategories),
+                json.writeValueAsString(excerpts), !excerpts.isEmpty(), selectedCategories.containsAll(SummaryPipeline.CATEGORIES)) == 1;
+    }
+
+    public boolean extracted(Claim claim, long extractionMs) {
+        return jdbc.update("""
+                UPDATE defense_report_summary_attempt a SET extracted_at = clock_timestamp(), extraction_ms = ?
+                FROM defense_report_summary j WHERE j.id = ? AND j.status = 'RUNNING'
+                    AND j.lease_token = ? AND j.lease_until > clock_timestamp() AND a.token = j.lease_token
+                """, extractionMs, claim.id(), claim.token()) == 1;
     }
 
     @Transactional
@@ -169,7 +199,7 @@ public class SummaryJobs {
         String errorCode = failure;
         if (output != null) {
             try {
-                result = json.writeValueAsString(new Payload(output.items(), output.excerpts()));
+                result = json.writeValueAsString(new Payload(output.items(), output.excerpts(), SummaryPipeline.CATEGORIES));
                 errorCode = output.errorCode();
             } catch (JsonProcessingException error) {
                 errorCode = "SUMMARY_STORAGE_FORMAT";
@@ -183,9 +213,17 @@ public class SummaryJobs {
         if (updated == 0) errorCode = "WORKER_TIMEOUT";
         jdbc.update("""
                 UPDATE defense_report_summary_attempt SET finished_at = coalesce(finished_at, clock_timestamp()),
-                    error_code = coalesce(error_code, ?), model_ms = ?, prompt_tokens = ?, completion_tokens = ?
-                WHERE token = ?
+                    error_code = coalesce(error_code, ?), model_ms = ?, prompt_tokens = ?, completion_tokens = ?,
+                    model_calls = ?, token_usage_complete = ?,
+                    summary_ready_at = CASE WHEN ? THEN coalesce(summary_ready_at, clock_timestamp()) ELSE summary_ready_at END,
+                    cached_prompt_tokens = ?, cache_usage_complete = ?, proposed_claims = ?, checked_claims = ?,
+                    accepted_claims = ?, rejected_by_rules = ?
+                WHERE token = ? AND model_calls IS NULL
                 """, errorCode, usage == null ? null : usage.millis(), usage == null ? null : usage.promptTokens(),
-                usage == null ? null : usage.completionTokens(), claim.token());
+                usage == null ? null : usage.completionTokens(), usage == null ? 0 : usage.calls(),
+                usage == null || usage.tokensComplete(), updated == 1 && output != null && !output.items().isEmpty(),
+                usage == null ? null : usage.cachedPromptTokens(), usage == null || usage.cacheUsageComplete(),
+                output == null ? null : output.metrics().proposed(), output == null ? null : output.metrics().checked(),
+                output == null ? null : output.metrics().accepted(), output == null ? null : output.metrics().rejectedByRules(), claim.token());
     }
 }

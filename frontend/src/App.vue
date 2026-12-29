@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { adminReportProgress, api, advisorApi, defenseApi, notificationApi, ApiError, errorBody, type ErrorBody, type Me } from './api'
+import AssistantPanel from './AssistantPanel.vue'
 import LoginForm from './LoginForm.vue'
 import PasswordForm from './PasswordForm.vue'
 import ReportTemplate from './ReportTemplate.vue'
@@ -26,6 +27,8 @@ import BreadcrumbNav, { type Breadcrumb } from './BreadcrumbNav.vue'
 import { parseWorkspaceLocation, reportDetailPath, reportOverviewPath, reportTabs } from './reportSections'
 
 const user = ref<Me | null>(null)
+const assistant = ref<InstanceType<typeof AssistantPanel>>()
+const defenseRefresh = ref(0)
 const loading = ref(true)
 const needsLogin = ref(false)
 const error = ref<ErrorBody | null>(null)
@@ -233,9 +236,11 @@ onMounted(() => {
           <button :class="{ 'nav-active': baseView === 'defense' }" :aria-current="baseView === 'defense' ? 'page' : undefined" :aria-label="defenseLabel" :title="defenseLabel" @click="navigate(defensePath)"><span class="nav-icon" aria-hidden="true">▦</span><span class="nav-label">{{ defenseLabel }}</span></button>
           <button v-if="user.role === 'ADMIN'" :class="{ 'nav-active': view === 'report-template' }" :aria-current="view === 'report-template' ? 'page' : undefined" aria-label="学校报告模板" title="学校报告模板" @click="navigate(templatePath)"><span class="nav-icon" aria-hidden="true">▧</span><span class="nav-label">学校报告模板</span></button>
           <button :class="{ 'nav-active': view === 'password' }" :aria-current="view === 'password' ? 'page' : undefined" aria-label="修改密码" title="修改密码" @click="navigate('#/password')"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-label">修改密码</span></button>
+          <button aria-label="AI 助手" title="AI 助手" aria-haspopup="dialog" @click="assistant?.open()"><span class="nav-icon" aria-hidden="true">✧</span><span class="nav-label">AI 助手</span></button>
         </nav>
         <div class="sidebar-note"><span class="status-dot"></span>{{ roleLabel }}<p>让研究有序推进。</p></div>
       </aside>
+      <AssistantPanel v-if="!needsLogin" :key="user.id" ref="assistant" :role="user.role" @changed="defenseRefresh++" @navigate="navigate" />
       <main><header class="topbar"><BreadcrumbNav :items="breadcrumbs" /><div class="user-menu"><button class="text-button notification-entry" :aria-label="unread ? `站内通知，${unread} 条未读` : '站内通知'" @click="navigate('#/notifications')"><span aria-hidden="true">通知</span><span v-if="unread" class="badge">{{ unread > 99 ? '99+' : unread }}</span></button><button class="welcome-user text-button" aria-label="查看个人信息" @click="navigate('#/profile')"><span class="user-avatar" aria-hidden="true">{{ user.name.slice(0, 1) }}</span><span class="welcome-text">欢迎你，{{ user.name }}</span></button><button class="text-button logout-button" :disabled="loggingOut" @click="logout">退出登录</button></div></header>
         <ErrorNotice v-if="error" :error="error" />
         <template v-if="user.role === 'STUDENT'"><StudentReport :key="user.id" ref="report" v-show="view === 'report'" :student="user" :tab="location.tab" :version-id="versionId" :upload-title="reportUpload" :visible="view === 'report' && !needsLogin" /></template>
@@ -245,7 +250,7 @@ onMounted(() => {
         </template>
         <AdvisorStudents v-else :key="user.id" v-show="view === 'home' || view === 'advisor-profile'" :student-id="advisorProfile" :pending-reviews="pendingReviews" />
         <template v-if="view === 'defense'">
-          <StudentDefense v-if="user.role === 'STUDENT'" :key="user.id" :student-id="user.id" />
+          <StudentDefense v-if="user.role === 'STUDENT'" :key="user.id + defenseRefresh" :student-id="user.id" />
           <AdminDefense v-else-if="user.role === 'ADMIN' && defenseAdmin" :key="user.id" :route="defenseAdmin" />
           <DefenseReview v-else-if="teacherRoundId" :key="teacherRoundId" :round-id="teacherRoundId" :publish-page="!!teacherRound?.[2]" :return-score-id="teacherRound?.[3]" />
           <TeacherDefense v-else :key="teacherSessionId ?? user.id" :session-id="teacherSessionId" />

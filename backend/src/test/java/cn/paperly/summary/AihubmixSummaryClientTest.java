@@ -34,7 +34,7 @@ class AihubmixSummaryClientTest {
                         "choices", List.of(Map.of("index", 0, "message", message,
                                 "finish_reason", budget <= 4096 ? "length" : "stop")),
                         "usage", Map.of("prompt_tokens", 150, "completion_tokens", 4096,
-                                "total_tokens", 4246, "completion_tokens_details", Map.of("reasoning_tokens", 3900))));
+                                "total_tokens", 4246, "prompt_tokens_details", Map.of("cached_tokens", 80), "completion_tokens_details", Map.of("reasoning_tokens", 3900))));
                 exchange.getResponseHeaders().set("Content-Type", "application/json");
                 exchange.sendResponseHeaders(200, body.length);
                 exchange.getResponseBody().write(body);
@@ -47,6 +47,7 @@ class AihubmixSummaryClientTest {
             var changed = new AihubmixSummaryClient(baseUrl, "local-test-key", Duration.ofSeconds(5), 8192);
             var limited = baseline.call("test-model", SummaryPrompt.WRITE, "{}");
             assertThat(limited.contentChars()).isZero();
+            assertThat(limited.cachedPromptTokens()).isEqualTo(80);
             assertThat(limited.responseId()).isEqualTo("synthetic-response");
             assertThat(limited.finishReason()).isEqualToIgnoringCase("length");
             assertThat(limited.completionTokens()).isEqualTo(4096);

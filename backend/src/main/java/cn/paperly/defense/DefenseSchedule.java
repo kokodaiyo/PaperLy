@@ -316,7 +316,7 @@ class DefenseSchedule {
         }
     }
 
-    private void lockSessions(UUID... ids) {
+    void lockSessions(UUID... ids) {
         // PostgreSQL's UUID order is also used by roster updates.
         var requested = Stream.of(ids).distinct().toList();
         var locked = jdbc.queryForList("""

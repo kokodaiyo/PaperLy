@@ -5,6 +5,7 @@ import DefenseHistory from './DefenseHistory.vue'
 import DefenseResult from './DefenseResult.vue'
 import ErrorNotice from './ErrorNotice.vue'
 import ReviewComment from './ReviewComment.vue'
+import RevisionCheck from './RevisionCheck.vue'
 import { reportStatusLabel } from './reportSections'
 
 import { advisorStudentPath, advisorTaskPath, pdfPath } from './workspacePaths'
@@ -33,7 +34,10 @@ async function load(pageNumber = 0) {
   busy.value = true
   error.value = null
   try {
-    if (props.taskId) detail.value = await advisorApi.task(props.taskId)
+    if (props.taskId) {
+      const task = await advisorApi.task(props.taskId)
+      if (request === requestNumber) detail.value = task
+    }
     else {
       const result = await advisorApi.tasks(state.value, pageNumber, props.studentId)
       if (request !== requestNumber) return
@@ -63,6 +67,9 @@ async function save() {
 }
 
 watch(() => [props.taskId, props.studentId], () => {
+  detail.value = null
+  decision.value = ''
+  comment.value = ''
   state.value = props.studentId ? 'ALL' : 'PENDING'
   void load()
 }, { immediate: true })
@@ -130,5 +137,6 @@ watch(() => [props.taskId, props.studentId], () => {
           </fieldset>
         </form>
     </section>
+    <RevisionCheck v-if="taskId && detail?.canDecide" :key="taskId" :task-id="taskId" :parent-path="detailPath" />
   </div>
 </template>

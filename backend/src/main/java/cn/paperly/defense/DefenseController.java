@@ -24,15 +24,15 @@ class DefenseController {
     private final CurrentUser current;
     private final DefenseQueries queries;
     private final DefenseSchedule schedule;
-    private final BookingRateLimit limiter;
+    private final StudentBookings bookings;
     private final ObjectMapper json;
 
-    DefenseController(CurrentUser current, DefenseQueries queries, DefenseSchedule schedule, BookingRateLimit limiter,
+    DefenseController(CurrentUser current, DefenseQueries queries, DefenseSchedule schedule, StudentBookings bookings,
                       ObjectMapper json) {
         this.current = current;
         this.queries = queries;
         this.schedule = schedule;
-        this.limiter = limiter;
+        this.bookings = bookings;
         this.json = json;
     }
 
@@ -55,17 +55,15 @@ class DefenseController {
     @ResponseStatus(HttpStatus.CREATED)
     public StudentAssignment book(@Valid @RequestBody BookingInput input,
                                   @RequestHeader(name = "Idempotency-Key", required = false) String requestKey) {
-        var student = current.requireRole("STUDENT").id();
         if (requestKey != null && !BOOKING_KEY.matcher(requestKey).matches()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "DEFENSE_INVALID_BOOKING_KEY", "预约请求编号格式有误");
         }
-        limiter.check(student);
-        return schedule.book(student, input.sessionId(), requestKey);
+        return bookings.book(input.sessionId(), requestKey);
     }
 
     @DeleteMapping("/api/v1/me/defense-assignments/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void cancel(@PathVariable UUID id) { schedule.cancelBooking(current.requireRole("STUDENT").id(), id); }
+    public void cancel(@PathVariable UUID id) { bookings.cancel(id); }
 
     @GetMapping("/api/v1/defense-teacher/sessions")
     public List<Session> teacherSessions() { return queries.teacherSessions(current.requireRole("TEACHER").id()); }
