@@ -16,7 +16,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Map;
+import cn.paperly.defense.ProgressCounts.Count;
+import static cn.paperly.defense.ProgressCounts.label;
 
 import static cn.paperly.defense.DefenseDtos.CAMPUS_ZONE;
 import static cn.paperly.defense.DefenseQueries.missing;
@@ -25,28 +26,21 @@ import static cn.paperly.defense.DefenseQueries.missing;
 @RequestMapping("/api/v1/admin")
 class DefenseAdminReporting {
     private static final DateTimeFormatter CAMPUS_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(CAMPUS_ZONE);
-    private static final Map<String, String> STATUS_LABELS = Map.ofEntries(
-            Map.entry("NOT_SUBMITTED", "未提交"), Map.entry("PENDING_REVIEW", "待指导审核"),
-            Map.entry("ELIGIBLE", "审核通过待预约"), Map.entry("CHANGES_REQUESTED", "待修改"),
-            Map.entry("BOOKED", "已安排待答辩"), Map.entry("IN_PROGRESS", "答辩中"),
-            Map.entry("AWAITING_RESULT", "待结果发布"), Map.entry("ACTIVE", "已安排"),
-            Map.entry("CANCELLED", "已取消"), Map.entry("USED", "已使用"),
-            Map.entry("CORRECTING", "结果更正中"), Map.entry("COMPLETED", "开题完成"),
-            Map.entry("REVISION_REQUIRED", "答辩后待修改"), Map.entry("AWAITING_REVISION_REVIEW", "答辩后待指导验收"),
-            Map.entry("AWAITING_FOLLOWUP_REVIEW", "后续答辩前待指导审核"),
-            Map.entry("AWAITING_FOLLOWUP_ASSIGNMENT", "待安排后续答辩"),
-            Map.entry("AWAITING_REASSIGNMENT", "待重新安排答辩"));
+
     private final CurrentUser current;
     private final JdbcTemplate jdbc;
     private final DefenseQueries queries;
 
-    DefenseAdminReporting(CurrentUser current, JdbcTemplate jdbc, DefenseQueries queries) {
+    private final ProgressCounts counts;
+
+    DefenseAdminReporting(CurrentUser current, JdbcTemplate jdbc, DefenseQueries queries, ProgressCounts counts) {
+        this.counts = counts;
         this.current = current;
         this.jdbc = jdbc;
         this.queries = queries;
     }
 
-    public record Count(String status, int count) {}
+
     public record TeacherWork(String teacherName, String teacherNumber, int scheduledSessions, int pendingScores,
                               int submittedScores, int readyToPublish) {}
     public record Overview(List<Count> students, List<Count> sessions, int pendingAdvisorReviews, List<TeacherWork> teacherWork) {}
@@ -55,8 +49,7 @@ class DefenseAdminReporting {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Overview overview() {
         current.requireRole("ADMIN");
-        var students = jdbc.query("SELECT status, count(*) FROM defense_student_progress WHERE enabled GROUP BY status ORDER BY status",
-                (rs, row) -> new Count(rs.getString(1), rs.getInt(2)));
+        var students = counts.students();
         var sessions = jdbc.query("SELECT state, count(*) FROM defense_session GROUP BY state ORDER BY state",
                 (rs, row) -> new Count(rs.getString(1), rs.getInt(2)));
         var teacherWork = jdbc.query("""
@@ -136,7 +129,7 @@ class DefenseAdminReporting {
         }
     }
 
-    private static String label(String status) { return STATUS_LABELS.getOrDefault(status, status); }
+
 
     private static final class ExportSheet {
         private final org.apache.poi.ss.usermodel.Sheet sheet;

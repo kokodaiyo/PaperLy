@@ -74,3 +74,43 @@ it('shows original evidence while verification is running and retains it after f
   expect(panel.text()).toContain('预约后端接口尚未开发')
   expect(panel.get('button').text()).toBe('重试生成')
 })
+
+it('adds later batches at the same polling interval and keeps originals across retry and refresh failure', async () => {
+  vi.useFakeTimers()
+  const first: ReportSummary['excerpts'] = [{ category: 'problem', passages: [
+    { paragraphId: '1.1', section: '一、立题依据', text: '人工排期经常发生冲突。' },
+  ] }]
+  const all: ReportSummary['excerpts'] = [...first, { category: 'coreFunctions', passages: [
+    { paragraphId: '2.1', section: '二、研究内容和目标', text: '本项目拟实现预约，后端尚未开发。' },
+  ] }]
+  vi.mocked(defenseApi.reportSummary)
+    .mockResolvedValueOnce({ status: 'NOT_REQUESTED', items: [], excerpts: [], errorCode: null, evidenceComplete: false })
+    .mockResolvedValueOnce({ status: 'RUNNING', items: [], excerpts: first, errorCode: null, evidenceComplete: false })
+    .mockResolvedValueOnce({ status: 'FAILED', items: [], excerpts: first, errorCode: 'MODEL_TIMEOUT', evidenceComplete: false })
+    .mockResolvedValueOnce({ status: 'RUNNING', items: [], excerpts: all, errorCode: null, evidenceComplete: true })
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce({ ...ready, excerpts: all, evidenceComplete: true })
+  vi.mocked(defenseApi.generateReportSummary)
+    .mockResolvedValueOnce({ status: 'QUEUED', items: [], excerpts: [], errorCode: null, evidenceComplete: false })
+    .mockResolvedValueOnce({ status: 'QUEUED', items: [], excerpts: first, errorCode: null, evidenceComplete: false })
+  panel = mount(ReportSummaryPanel, { props: { roundId: 'round-1' } })
+  await flushPromises()
+  await panel.get('button').trigger('click'); await flushPromises()
+  await vi.advanceTimersByTimeAsync(1999)
+  expect(panel.find('.summary-excerpt').exists()).toBe(false)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(panel.text()).toContain('已交付部分原文，正在补齐其余类别')
+  expect(panel.find('[data-evidence-complete="false"]').exists()).toBe(true)
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(panel.text()).toContain('人工排期经常发生冲突')
+  await panel.get('button').trigger('click'); await flushPromises()
+  expect(panel.text()).toContain('人工排期经常发生冲突')
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(panel.findAll('.summary-excerpt')).toHaveLength(2)
+  expect(panel.text()).toContain('正在生成和核验简介')
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(panel.text()).toContain('暂时无法读取摘要状态')
+  expect(panel.findAll('.summary-excerpt')).toHaveLength(2)
+  await panel.get('button').trigger('click'); await flushPromises()
+  expect(panel.find('.summary-intro').text()).toBe('拟实现设备预约。')
+})

@@ -18,7 +18,8 @@ final class SummaryPipeline {
     private static final Map<String, String> CLAIM_CATEGORY = Map.of(
             "problem", "problem", "plannedFunctions", "coreFunctions", "completedFunctions", "coreFunctions",
             "technicalApproach", "technicalApproach", "expectedOutcome", "expectedOutcome");
-    private static final List<String> CATEGORIES = List.of("problem", "coreFunctions", "technicalApproach", "expectedOutcome");
+    static final List<String> CATEGORIES = List.of("problem", "coreFunctions", "technicalApproach", "expectedOutcome");
+    enum Delivery { BULK, STAGED }
     private static final List<String> CLAIM_KEYS = List.of("problem", "plannedFunctions", "completedFunctions",
             "technicalApproach", "expectedOutcome");
     private static final Pattern LIMITED_PROGRESS = Pattern.compile(
@@ -48,6 +49,7 @@ final class SummaryPipeline {
 
     interface Observer {
         default void evidence(List<Excerpt> excerpts) throws IOException {}
+        default void evidence(List<Excerpt> excerpts, List<String> selectedCategories) throws IOException { evidence(excerpts); }
         default void exchange(Exchange exchange) {}
     }
 
@@ -70,10 +72,16 @@ final class SummaryPipeline {
 
     private final ObjectMapper json;
     private final Model model;
+    private final Delivery delivery;
 
     SummaryPipeline(ObjectMapper json, Model model) {
+        this(json, model, Delivery.BULK);
+    }
+
+    SummaryPipeline(ObjectMapper json, Model model, Delivery delivery) {
         this.json = json;
         this.model = model;
+        this.delivery = delivery;
     }
 
     Output run(String version, List<Paragraph> paragraphs, Observer observer) throws IOException {
@@ -82,18 +90,42 @@ final class SummaryPipeline {
 
     Output run(String version, List<Paragraph> paragraphs, List<Excerpt> previousEvidence, Observer observer)
             throws IOException {
+        return run(version, paragraphs, previousEvidence,
+                delivery == Delivery.BULK && previousEvidence != null && !previousEvidence.isEmpty() ? CATEGORIES : List.of(), observer);
+    }
+
+    Output run(String version, List<Paragraph> paragraphs, List<Excerpt> previousEvidence,
+               List<String> previouslySelected, Observer observer) throws IOException {
         if (paragraphs.isEmpty()) throw new AihubmixSummaryClient.Failure("REPORT_TEXT_UNAVAILABLE");
         if (paragraphs.size() > MAX_PARAGRAPHS
                 || paragraphs.stream().mapToLong(p -> p.text().length()).sum() > MAX_TOTAL_TEXT)
             throw new AihubmixSummaryClient.Failure("REPORT_TEXT_TOO_LONG");
         Map<String, Paragraph> originals = index(paragraphs);
-        List<Excerpt> excerpts = previousEvidence;
-        if (!matchesOriginal(excerpts, originals)) {
-            var selection = call(Selection.class, "select", SummaryPrompt.SELECT, version, Map.of("paragraphs", paragraphs), observer);
-            excerpts = evidence(selection, paragraphs, originals);
-            if (excerpts.isEmpty()) return empty(excerpts, "SUMMARY_NO_EVIDENCE", 0, 0, 0);
-            observer.evidence(excerpts);
+        // A completed empty category is different from a category not selected yet.
+        boolean reusable = previouslySelected != null && CATEGORIES.containsAll(previouslySelected)
+                && previousEvidence != null && (previousEvidence.isEmpty() || matchesOriginal(previousEvidence, originals))
+                && previousEvidence.stream().allMatch(e -> previouslySelected.contains(e.category()));
+        List<Excerpt> excerpts = reusable ? List.copyOf(previousEvidence) : List.of();
+        var selected = new LinkedHashSet<>(reusable ? previouslySelected : List.<String>of());
+        List<List<String>> batches = delivery == Delivery.STAGED
+                ? List.of(List.of("problem"), CATEGORIES.subList(1, CATEGORIES.size())) : List.of(CATEGORIES);
+        for (var batch : batches) {
+            var pending = batch.stream().filter(category -> !selected.contains(category)).toList();
+            if (pending.isEmpty()) continue;
+            var selection = call(Selection.class, delivery == Delivery.BULK ? "select" : "select-" + pending.get(0),
+                    delivery == Delivery.BULK ? SummaryPrompt.SELECT : SummaryPrompt.SELECT_BATCH, version,
+                    delivery == Delivery.BULK ? Map.of("paragraphs", paragraphs)
+                            : Map.of("paragraphs", paragraphs, "categories", pending), observer);
+            if (selection.groups() == null || selection.groups().stream()
+                    .anyMatch(group -> group == null || group.category() == null || !pending.contains(group.category()))) throw invalid();
+            var cumulative = new ArrayList<>(excerpts);
+            cumulative.addAll(evidence(selection, paragraphs, originals));
+            excerpts = List.copyOf(cumulative);
+            selected.addAll(pending);
+            // Commit the validated cumulative snapshot before starting the next selection call.
+            observer.evidence(excerpts, List.copyOf(selected));
         }
+        if (excerpts.isEmpty()) return empty(excerpts, "SUMMARY_NO_EVIDENCE", 0, 0, 0);
 
         var draft = call(Draft.class, "write", SummaryPrompt.WRITE, version, Map.of("evidence", excerpts), observer);
         List<Claim> candidates = eligible(draft, excerpts, originals, paragraphs);

@@ -20,16 +20,25 @@ public final class ReportSummaryText {
     private record Section(String id, String title, List<String> paragraphs) {}
 
     public List<Paragraph> read(Path word) throws IOException {
+        return read(word, false);
+    }
+
+    /** Keep each work-plan cell separately addressable for version comparison. */
+    public List<Paragraph> readForRevision(Path word) throws IOException {
+        return read(word, true);
+    }
+
+    private List<Paragraph> read(Path word, boolean revision) throws IOException {
         var body = Xml.first(readMainDocument(word), "body");
         if (body == null) throw unsupported();
         var sections = new LinkedHashMap<String, Section>();
         for (Element table : Xml.children(body, "tbl")) {
             var rows = Xml.children(table, "tr");
             if (rows.isEmpty()) continue;
-            if (readPlan(rows, sections)) continue;
+            if (readPlan(rows, sections, revision)) continue;
             // In older generated Word files sections four and five can share the same table.
             for (Element row : rows) {
-                for (Element cell : Xml.children(row, "tc")) readSection(cell, sections);
+                for (Element cell : Xml.children(row, "tc")) readSection(cell, sections, revision);
             }
         }
         if (sections.size() != 6) throw unsupported();
@@ -55,7 +64,7 @@ public final class ReportSummaryText {
         }
     }
 
-    private static void readSection(Element cell, LinkedHashMap<String, Section> sections) {
+    private static void readSection(Element cell, LinkedHashMap<String, Section> sections, boolean revision) {
         Element heading = Xml.first(cell, "p");
         if (heading == null) return;
         String title = Xml.text(heading).strip();
@@ -64,7 +73,7 @@ public final class ReportSummaryText {
             if (!title.equals(expected) && !title.startsWith(expected + "（") && !title.startsWith(expected + "(")) continue;
             var lines = new ArrayList<String>();
             for (Element child : Xml.children(cell, null)) {
-                if (child != heading) collect(child, lines);
+                if (child != heading) collect(child, lines, revision);
             }
             String id = Integer.toString(index + 1);
             var section = new Section(id, expected, List.copyOf(lines));
@@ -73,7 +82,7 @@ public final class ReportSummaryText {
         }
     }
 
-    private static boolean readPlan(List<Element> rows, LinkedHashMap<String, Section> sections) {
+    private static boolean readPlan(List<Element> rows, LinkedHashMap<String, Section> sections, boolean revision) {
         var titleCells = Xml.children(rows.get(0), "tc");
         if (titleCells.size() != 1 || !Xml.text(titleCells.get(0)).strip().equals("工作计划")) return false;
         if (rows.size() < 3 || !Xml.children(rows.get(1), "tc").stream().map(Xml::text).map(String::strip).toList()
@@ -82,6 +91,10 @@ public final class ReportSummaryText {
         for (Element row : rows.subList(2, rows.size())) {
             var cells = Xml.children(row, "tc");
             if (cells.size() != 3) throw unsupported();
+            if (revision) {
+                for (Element cell : cells) collect(cell, lines, true);
+                continue;
+            }
             var fields = new ArrayList<String>();
             collectPlanField(cells.get(1), "拟开展工作", fields);
             collectPlanField(cells.get(2), "预期效果", fields);
@@ -94,11 +107,11 @@ public final class ReportSummaryText {
 
     private static void collectPlanField(Element cell, String label, List<String> lines) {
         var values = new ArrayList<String>();
-        collect(cell, values);
+        collect(cell, values, false);
         if (!values.isEmpty()) lines.add(label + "：" + String.join(" ", values));
     }
 
-    private static void collect(Element element, List<String> lines) {
+    private static void collect(Element element, List<String> lines, boolean revision) {
         if (!Xml.W.equals(element.getNamespaceURI())) return;
         if ("p".equals(element.getLocalName())) {
             var text = new StringBuilder();
@@ -111,16 +124,16 @@ public final class ReportSummaryText {
                 if (firstRow != null && Xml.children(firstRow, "tc").stream().map(Xml::text).map(String::strip).toList()
                         .containsAll(List.of("课程名称", "成绩"))) return;
             }
-            if ("tr".equals(element.getLocalName())) {
+            if ("tr".equals(element.getLocalName()) && !revision) {
                 var cells = new ArrayList<String>();
                 for (Element cell : Xml.children(element, "tc")) {
                     var values = new ArrayList<String>();
-                    collect(cell, values);
+                    collect(cell, values, false);
                     if (!values.isEmpty()) cells.add(String.join(" ", values));
                 }
                 if (!cells.isEmpty()) lines.add(String.join(" | ", cells));
             } else {
-                for (Element child : Xml.children(element, null)) collect(child, lines);
+                for (Element child : Xml.children(element, null)) collect(child, lines, revision);
             }
         }
     }

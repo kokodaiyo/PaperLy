@@ -1,0 +1,14 @@
+# Alternative for environments that cannot pull the Maven builder image.
+x-packaged: &packaged
+  additional_contexts:
+    packages: ./backend/target
+  target: runtime-packaged
+services:
+  backend:
+    build: *packaged
+  summary-worker:
+    build: *packaged
+  worker:
+    build:
+      <<: *packaged
+      target: worker-packaged

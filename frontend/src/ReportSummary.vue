@@ -26,6 +26,10 @@ const failureMessage = computed(() => {
   switch (summary.value?.errorCode) {
     case 'REPORT_TEXT_UNAVAILABLE': return '无法从这份 Word 提取可用正文，请预览原报告。'
     case 'REPORT_TEXT_TOO_LONG': return '报告正文超出本次可处理范围，请预览原报告。'
+    case 'MODEL_ACCESS_DENIED':
+    case 'MODEL_NOT_CONFIGURED':
+    case 'MODEL_REQUEST_REJECTED': return 'AI 服务配置异常，请联系管理员。仍可查看原报告。'
+    case 'MODEL_RATE_LIMIT': return 'AI 服务繁忙，稍后可重试。已选原文可继续查看。'
     case 'MODEL_TIMEOUT': return '摘要生成超时，可以重试。'
     case 'QUEUE_TIMEOUT': return '摘要排队超时，可以重试。'
     case 'MODEL_OUTPUT_LIMIT': return '模型未在生成上限内完成简介，可以重试。已选原文可继续查看。'
@@ -73,7 +77,7 @@ onUnmounted(() => {
       </button>
     </div>
     <p v-if="refreshFailed" role="status">暂时无法读取摘要状态，请刷新或预览原报告。</p>
-    <p v-else-if="generating" role="status">{{ summary?.status === 'QUEUED' ? '摘要正在排队…' : hasEvidence ? '正在生成和核验简介…' : '正在从本轮报告查找原文…' }}</p>
+    <p v-else-if="generating" role="status">{{ summary?.status === 'QUEUED' ? '摘要正在排队…' : hasEvidence ? summary?.evidenceComplete === false ? '已交付部分原文，正在补齐其余类别…' : '正在生成和核验简介…' : '正在从本轮报告查找原文…' }}</p>
     <p v-else-if="summary?.status === 'FAILED'" role="status">{{ failureMessage }}</p>
     <p v-else-if="summary?.status === 'SUCCEEDED' && !hasSummary" role="status">
       本轮材料暂未形成通过核验的简介。请参阅精选原文或预览本轮报告。
@@ -89,7 +93,7 @@ onUnmounted(() => {
         </blockquote>
       </details>
     </div>
-    <div v-if="hasEvidence && summary">
+    <div v-if="hasEvidence && summary" :data-evidence-complete="summary.evidenceComplete !== false">
       <h3>AI 精选原文</h3>
       <div v-for="(excerpt, index) in summary.excerpts" :key="index" class="summary-excerpt">
         <h4>{{ categories[excerpt.category] }}</h4>

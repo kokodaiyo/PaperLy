@@ -58,6 +58,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 @Testcontainers
+@org.springframework.test.annotation.DirtiesContext
 @ExtendWith(OutputCaptureExtension.class)
 class AccountSecurityIntegrationTest {
     @Container @ServiceConnection

@@ -31,5 +31,12 @@ RUN if [ -n "$PAPERLY_UBUNTU_APT_MIRROR" ]; then \
 USER paperly
 ENV SPRING_MAIN_WEB_APPLICATION_TYPE=none PAPERLY_WORKER_ENABLED=true PAPERLY_SOFFICE=soffice
 
+# Optional compose.packaged.yaml supplies the Maven output as a named build context.
+FROM runtime-base AS runtime-packaged
+COPY --from=packages /paperly-backend-0.1.0.jar app.jar
+
+FROM worker-runtime AS worker-packaged
+COPY --from=packages /paperly-backend-0.1.0.jar app.jar
+
 FROM worker-runtime AS worker
 COPY --from=build /build/backend/target/paperly-backend-0.1.0.jar app.jar

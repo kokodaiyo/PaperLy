@@ -178,7 +178,23 @@ export interface AdvisorTask {
 export interface AdvisorTaskDetail {
   id: string; reviewType: string; studentId: string; studentName: string; studentNumber: string; version: ReportVersion; defenseResult: PublishedResult | null; canDecide: boolean; publishedRounds: DefenseRound[]
 }
+export type RevisionStatus = 'IMPLEMENTED' | 'PARTIALLY_IMPLEMENTED' | 'NOT_IMPLEMENTED' | 'INSUFFICIENT_EVIDENCE'
+export interface RevisionPassage { id: string; version: number; section: string; paragraph: string; text: string }
+export interface RevisionRequirement {
+  id: string; text: string; baseVersion: number
+  origins: { sourceId: string; label: string; quote: string }[]
+}
+export interface RevisionPair {
+  baseVersion: number; targetVersion: number; basePdf: string; targetPdf: string
+  changes: { type: string; before: RevisionPassage | null; after: RevisionPassage | null }[]
+}
+export interface RevisionCheck {
+  status: 'DISABLED' | 'UNAVAILABLE' | 'NOT_REQUESTED' | 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'STALE'
+  stage: string | null; errorCode: string | null; diff: RevisionPair[] | null; requirements: RevisionRequirement[] | null
+  items: { requirement: RevisionRequirement; status: RevisionStatus; reason: string; before: RevisionPassage[]; after: RevisionPassage[] }[] | null
+}
 export const advisorApi = {
+  revisionCheck: (id: string, generate = false) => request<RevisionCheck>(`/advisor/tasks/${encodeURIComponent(id)}/revision-check`, generate ? 'POST' : 'GET'),
   tasks: (state: TaskState, page = 0, studentId?: string) =>
     request<Page<AdvisorTask>>(`/advisor/tasks?${new URLSearchParams({ state, page: String(page), ...(studentId ? { studentId } : {}) })}`),
   task: (id: string) => request<AdvisorTaskDetail>(`/advisor/tasks/${encodeURIComponent(id)}`),
@@ -256,6 +272,7 @@ export interface ReportSummary {
   items: { key: ReportSummaryKey; text: string; sections: string[]; evidence: ReportSummaryPassage[] }[]
   excerpts: { category: ReportSummaryCategory; passages: ReportSummaryPassage[] }[]
   errorCode: string | null
+  evidenceComplete?: boolean
 }
 
 export interface StudentDefenseProgress {
@@ -315,4 +332,18 @@ export const defenseApi = {
   postpone: (id: string, body: { reason: string; targetSessionId?: string; schedule?: DefenseSessionInput }) =>
     request<DefenseSession>(`${defenseSessionsPath}/${id}/postpone`, 'POST', body),
   exportUrl: (type: 'students' | 'groups' | 'assignments' | 'progress') => `/api/v1/admin/exports/${type}`,
+}
+
+export interface AssistantReply {
+  text: string
+  rows: string[]
+  path: string
+  action: { id: string; kind: 'BOOK' | 'CANCEL' } | null
+}
+
+export const assistantApi = {
+  send: (chatId: string, requestId: string, text: string) =>
+    request<AssistantReply>('/assistant/messages', 'POST', { chatId, requestId, text }, { timeoutMs: 55_000 }),
+  decide: (chatId: string, actionId: string, confirm: boolean) =>
+    request<AssistantReply>('/assistant/decisions', 'POST', { chatId, actionId, confirm }),
 }

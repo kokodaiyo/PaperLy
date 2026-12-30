@@ -37,6 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 @Testcontainers
+@org.springframework.test.annotation.DirtiesContext
 class AccountImportIntegrationTest {
     private static final String BASE = "/api/v1/admin/users/import";
     @Container @ServiceConnection static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17-alpine");

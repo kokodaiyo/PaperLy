@@ -77,7 +77,7 @@ public class DefenseQueries {
         return new Group(groupId, name, leaderId, teachers);
     }
 
-    List<Session> sessions() {
+    public List<Session> sessions() {
         return jdbc.query(SESSION_SELECT + "ORDER BY s.starts_at DESC, g.name, s.id", SESSION_ROW);
     }
 

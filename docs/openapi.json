@@ -3423,6 +3423,88 @@
         }
       }
     },
+    "/api/v1/advisor/tasks/{taskId}/revision-check": {
+      "parameters": [
+        {
+          "name": "taskId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getRevisionCheck",
+        "summary": "读取修改落实检查进度及已有结果",
+        "responses": {
+          "200": {
+            "description": "返回本次审核任务的检查状态",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionCheck"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      },
+      "post": {
+        "operationId": "requestRevisionCheck",
+        "summary": "发起、重试或复用修改落实检查",
+        "responses": {
+          "200": {
+            "description": "返回已完成结果或功能关闭状态",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionCheck"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "后台任务已受理",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionCheck"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          }
+        }
+      }
+    },
     "/api/v1/advisor/tasks/{taskId}/decision": {
       "post": {
         "operationId": "advisorDecision",
@@ -5452,6 +5534,152 @@
           }
         }
       }
+    },
+    "/api/v1/assistant/messages": {
+      "post": {
+        "operationId": "assistantMessage",
+        "summary": "发送助手消息",
+        "description": "同一对话沿用 chatId。每条消息使用新的 requestId，重复提交返回 409。不会直接预约或取消。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "chatId",
+                  "requestId",
+                  "text"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "chatId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "业务结果、确认卡或降级提示",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/decisions": {
+      "post": {
+        "operationId": "assistantDecision",
+        "summary": "确认或放弃预约操作",
+        "description": "学生本人使用服务端签发的 actionId，5 分钟内有效。确认后重复提交不会再次执行。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "chatId",
+                  "actionId",
+                  "confirm"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "chatId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "actionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "业务结果、确认卡或降级提示",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6920,6 +7148,251 @@
           "size"
         ]
       },
+      "RevisionPassage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "section": {
+            "type": "string"
+          },
+          "paragraph": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "section",
+          "paragraph",
+          "text"
+        ]
+      },
+      "RevisionPair": {
+        "type": "object",
+        "properties": {
+          "baseVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "targetVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "basePdf": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "targetPdf": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "ADDED",
+                    "DELETED",
+                    "MODIFIED",
+                    "MOVED"
+                  ]
+                },
+                "before": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RevisionPassage"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "after": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RevisionPassage"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "before",
+                "after"
+              ]
+            }
+          }
+        },
+        "required": [
+          "baseVersion",
+          "targetVersion",
+          "basePdf",
+          "targetPdf",
+          "changes"
+        ]
+      },
+      "RevisionRequirement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "baseVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "origins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sourceId": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "sourceId",
+                "label",
+                "quote"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "baseVersion",
+          "origins"
+        ]
+      },
+      "RevisionAssessment": {
+        "type": "object",
+        "properties": {
+          "requirement": {
+            "$ref": "#/components/schemas/RevisionRequirement"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "IMPLEMENTED",
+              "PARTIALLY_IMPLEMENTED",
+              "NOT_IMPLEMENTED",
+              "INSUFFICIENT_EVIDENCE"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "before": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevisionPassage"
+            }
+          },
+          "after": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevisionPassage"
+            }
+          }
+        },
+        "required": [
+          "requirement",
+          "status",
+          "reason",
+          "before",
+          "after"
+        ]
+      },
+      "RevisionCheck": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "DISABLED",
+              "UNAVAILABLE",
+              "NOT_REQUESTED",
+              "QUEUED",
+              "RUNNING",
+              "SUCCEEDED",
+              "FAILED",
+              "STALE"
+            ]
+          },
+          "stage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "diff": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RevisionPair"
+            }
+          },
+          "requirements": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RevisionRequirement"
+            }
+          },
+          "items": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RevisionAssessment"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "stage",
+          "errorCode",
+          "diff",
+          "requirements",
+          "items"
+        ]
+      },
       "AdvisorTaskDetail": {
         "type": "object",
         "properties": {
@@ -8319,7 +8792,8 @@
           "status",
           "items",
           "excerpts",
-          "errorCode"
+          "errorCode",
+          "evidenceComplete"
         ],
         "properties": {
           "status": {
@@ -8406,6 +8880,10 @@
               "string",
               "null"
             ]
+          },
+          "evidenceComplete": {
+            "type": "boolean",
+            "description": "四类选证均已结束，类别无证据也算已处理；false 表示其余类别仍未选完。"
           }
         }
       },
@@ -8568,6 +9046,59 @@
           "readyToPublish"
         ],
         "additionalProperties": false
+      },
+      "AssistantReply": {
+        "type": "object",
+        "required": [
+          "text",
+          "rows",
+          "path",
+          "action"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^#/"
+          },
+          "action": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "kind"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "BOOK",
+                      "CANCEL"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
       }
     },
     "responses": {

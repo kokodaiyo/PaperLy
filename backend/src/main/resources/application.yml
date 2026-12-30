@@ -118,12 +118,24 @@ paperly:
     directory: ${PAPERLY_WORKER_DIRECTORY:.work/document-worker}
     soffice: ${PAPERLY_SOFFICE:soffice}
     pdf-timeout-seconds: ${PAPERLY_PDF_TIMEOUT_SECONDS:120}
+  assistant:
+    enabled: ${PAPERLY_ASSISTANT_ENABLED:false}
+    api-key: "${PAPERLY_ASSISTANT_API_KEY:}"
+    base-url: ${PAPERLY_ASSISTANT_BASE_URL:https://aihubmix.com/v1}
+    model: ${PAPERLY_ASSISTANT_MODEL:${paperly.summary.model}}
+    timeout-seconds: ${PAPERLY_ASSISTANT_TIMEOUT_SECONDS:25}
   summary:
     enabled: ${PAPERLY_SUMMARY_ENABLED:false}
     worker-enabled: ${PAPERLY_SUMMARY_WORKER_ENABLED:false}
+    delivery: ${PAPERLY_SUMMARY_DELIVERY:BULK}
     base-url: ${PAPERLY_SUMMARY_BASE_URL:https://aihubmix.com/v1}
     model: ${PAPERLY_SUMMARY_MODEL:deepseek-v4.1-flash-1214}
     api-key: "${PAPERLY_AIHUBMIX_API_KEY:}"
     timeout-seconds: ${PAPERLY_SUMMARY_TIMEOUT_SECONDS:35}
     write-max-tokens: ${PAPERLY_SUMMARY_WRITE_MAX_TOKENS:8192}
     concurrency: ${PAPERLY_SUMMARY_CONCURRENCY:2}
+  revision:
+    enabled: ${PAPERLY_REVISION_CHECK_ENABLED:false}
+    worker-enabled: ${PAPERLY_REVISION_CHECK_WORKER_ENABLED:false}
+    model: ${PAPERLY_REVISION_CHECK_MODEL:${paperly.summary.model}}
+    concurrency: ${PAPERLY_REVISION_CHECK_CONCURRENCY:1}
